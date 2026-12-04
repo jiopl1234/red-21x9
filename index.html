@@ -140,6 +140,16 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .lctl input{flex:1}
 .lnote{margin:4px 0 0;font-size:12px;color:var(--mute);letter-spacing:.04em}
 #lcube{display:block;height:auto;min-height:32px;margin-top:8px;padding:5px 0;white-space:normal;text-align:left;line-height:1.5;font-size:13px}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.looks button{display:grid;gap:3px;align-content:start;height:auto;padding:0;border:0;text-align:left;white-space:normal;color:var(--mute)}
+.looks canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;margin-bottom:7px;background:var(--soft);outline:1px solid transparent;outline-offset:3px;transition:outline-color .2s}
+.looks b{font-size:13px;font-weight:500;letter-spacing:.04em;line-height:1.3}
+.looks em{font:italic 400 14px/1.1 var(--serif)}
+.looks button:hover,.looks [aria-checked=true]{color:var(--ink)}
+.looks button:hover canvas{outline-color:var(--line)}
+.looks [aria-checked=true] canvas{outline-color:var(--ink)}
+.looks button:focus-visible{outline:0}
+.looks button:focus-visible canvas{outline-color:var(--ink);outline-style:dashed}
 #lsec .msg{margin-top:12px}
 #lsec .msg:empty{display:none}
 .lstrip .th,.lstrip .addt{width:132px}
@@ -234,6 +244,11 @@ input[type=range]:disabled{opacity:.35;cursor:default}
     <div>
       <p class="name" id="lname">还没有图片或视频</p>
       <dl class="kv" id="lkv"></dl>
+      <div class="looks" id="llooks" role="radiogroup" aria-label="风格">
+        <button type="button" role="radio" data-look="amber"><canvas width="240" height="180"></canvas><b>暖调冲印</b><em>Amber Print</em></button>
+        <button type="button" role="radio" data-look="film"><canvas width="240" height="180"></canvas><b>褪色胶片</b><em>Faded Film</em></button>
+        <button type="button" role="radio" data-look="mono"><canvas width="240" height="180"></canvas><b>黑白照片</b><em>Silver Print</em></button>
+      </div>
       <label class="sens"><span><b>强度<em>Intensity</em></b><output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
       <label class="sens"><span><b>颗粒<em>Grain</em></b><output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
       <p class="lnote">按住画面对比原图</p>
@@ -860,17 +875,34 @@ async function loadVideo(file) {
 }
 
 /* ---------- 70s 复古 ----------
-   The look is an aged 1970s colour print: the cyan dye has faded, so the picture leans amber, shadows
-   sink to warm brown, whites turn cream, blue skies go grey-beige, greens stay deep bottle-green and reds
-   get richer. It is written as a formula (OKLab hue/chroma moves, then per-channel print curves) and
-   baked into one 33-point 3D LUT, so the preview, the exports and the .cube download all agree.
-   Grain is added after the LUT, strongest in the mid-tones. Images: original size, tiled through WebGL.
-   Videos: decoded and re-encoded with WebCodecs (Mediabunny, loaded on first use), sound copied as is. */
+   Three looks, each written as a formula (OKLab hue/chroma moves, or monochrome; a soft contrast; then
+   per-channel print curves) and baked into its own 33-point 3D LUT, so the preview, the exports and the
+   .cube download all agree.
+   - 暖调冲印 Amber Print: an aged colour print whose cyan dye has faded. Amber cast, warm-brown shadows,
+     cream whites, grey-beige skies, deep bottle-green foliage, rich reds.
+   - 褪色胶片 Faded Film: old colour motion-picture film. Low saturation, olive shadows, mint-green
+     highlights and skies, lifted blacks, dimmed whites, low contrast.
+   - 黑白照片 Silver Print: a black-and-white print. Grey blacks, soft slightly warm whites, firm mid-tones.
+   Grain is added after the LUT, strongest in the mid-tones (monochrome for the B&W look).
+   Images: original size, tiled through WebGL. Videos: decoded and re-encoded with WebCodecs
+   (Mediabunny, loaded on first use), sound copied as is. */
 const lsec = $('#lsec'), lview = $('#lview'), lcv = $('#lcv'), lvid = $('#lvid'), ldrop = $('#ldrop'), ltag = $('#ltag');
 const lname = $('#lname'), lkv = $('#lkv'), lamt = $('#lamt'), lgr = $('#lgr'), lmsg = $('#lmsg'), lstrip = $('#lstrip'), lpick = $('#lpick');
 const lone = $('#lone'), lall = $('#lall'), lstop = $('#lstop'), lbar = $('#lbar'), lctl = $('#lctl'), lplay = $('#lplay'), lseek = $('#lseek'), ltime = $('#ltime');
 const N3 = 33;
-const LUT = (() => {
+/* print curves: where black, mid-grey and white of each channel land after printing (0-255).
+   hue / chroma: [amount, centre hue in degrees, half-width] bumps in OKLab. */
+const LOOKS = {
+  amber: { zh: '暖调冲印', en: 'Amber Print', tag: 'amber', sat: 0.9, con: 0.4,
+    hue: [[16, 150, 40], [-25, 255, 45], [14, 330, 35], [-8, 100, 25]], chroma: [[0.12, 40, 35], [0.18, 165, 40], [-0.45, 245, 55], [-0.08, 105, 25]],
+    lo: [30, 18, 14], mid: [162, 118, 88], hi: [247, 236, 212] },
+  film: { zh: '褪色胶片', en: 'Faded Film', tag: 'film', sat: 0.42, con: 0.12,
+    hue: [[8, 30, 25], [-15, 145, 45], [-30, 255, 50]], chroma: [[0.25, 35, 30], [-0.2, 250, 50]],
+    lo: [22, 27, 12], mid: [124, 128, 106], hi: [208, 234, 220] },
+  mono: { zh: '黑白照片', en: 'Silver Print', tag: 'bw', mono: true, con: 0.45,
+    lo: [32, 29, 27], mid: [150, 147, 145], hi: [234, 233, 232] }
+};
+const bake = (() => {
   const M1 = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]];
   const M2 = [[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]];
   const I2 = [[1, 0.3963377774, 0.2158037573], [1, -0.1055613458, -0.0638541728], [1, -0.0894841775, -1.2914855480]];
@@ -880,32 +912,40 @@ const LUT = (() => {
   const oetf = c => { c = Math.min(1, Math.max(0, c)); return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055; };
   const sm = x => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
   const bump = (h, c, w) => { const d = Math.abs(((h - c + 180) % 360 + 360) % 360 - 180); return d < w ? 0.5 + 0.5 * Math.cos(Math.PI * d / w) : 0; };
+  const sum = (list, h) => list.reduce((a, [d, c, w]) => a + d * bump(h, c, w), 0);
   const R = Math.PI / 180;
-  /* print curves: where black, mid-grey and white of each channel land after printing (0-255) */
-  const lo = [30, 18, 14], hi = [247, 236, 212], g = [162, 118, 88].map((m, i) => Math.log((m - lo[i]) / (hi[i] - lo[i])) / Math.log(0.5));
-  const grade = rgb => {
-    const [L, a, b] = mul(M2, mul(M1, rgb.map(eotf)).map(Math.cbrt));
-    let C = Math.hypot(a, b), h = ((Math.atan2(b, a) / R) % 360 + 360) % 360;
-    h += 16 * bump(h, 150, 40) - 25 * bump(h, 255, 45) + 14 * bump(h, 330, 35) - 8 * bump(h, 100, 25);
-    C *= 0.9 * (1 + 0.12 * bump(h, 40, 35) + 0.18 * bump(h, 165, 40) - 0.45 * bump(h, 245, 55) - 0.08 * bump(h, 105, 25));
-    const lin = mul(I1, mul(I2, [L, C * Math.cos(h * R), C * Math.sin(h * R)]).map(x => x * x * x));
-    const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], mn = Math.min(...lin), mx = Math.max(...lin);
-    let t = 1;
-    if (mn < 0) t = Math.min(t, y / (y - mn + 1e-9));
-    if (mx > 1) t = Math.min(t, (1 - y) / (mx - y + 1e-9));
-    t = Math.min(1, Math.max(0, t));
-    return lin.map((c, i) => { const s = oetf(y + (c - y) * t), S = s + 0.4 * (sm(s) - s); return (lo[i] + (hi[i] - lo[i]) * S ** g[i]) / 255; });
+  return P => {
+    const g = P.mid.map((m, i) => Math.log((m - P.lo[i]) / (P.hi[i] - P.lo[i])) / Math.log(0.5));
+    const grade = rgb => {
+      let lin = rgb.map(eotf), s;
+      if (P.mono) { const y = oetf(0.30 * lin[0] + 0.59 * lin[1] + 0.11 * lin[2]); s = [y, y, y]; }
+      else {
+        const [L, a, b] = mul(M2, mul(M1, lin).map(Math.cbrt));
+        let C = Math.hypot(a, b), h = ((Math.atan2(b, a) / R) % 360 + 360) % 360;
+        h += sum(P.hue, h);
+        C *= P.sat * (1 + sum(P.chroma, h));
+        lin = mul(I1, mul(I2, [L, C * Math.cos(h * R), C * Math.sin(h * R)]).map(x => x * x * x));
+        const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], mn = Math.min(...lin), mx = Math.max(...lin);
+        let t = 1;
+        if (mn < 0) t = Math.min(t, y / (y - mn + 1e-9));
+        if (mx > 1) t = Math.min(t, (1 - y) / (mx - y + 1e-9));
+        t = Math.min(1, Math.max(0, t));
+        s = lin.map(c => oetf(y + (c - y) * t));
+      }
+      return s.map((v, i) => { const S = v + P.con * (sm(v) - v); return (P.lo[i] + (P.hi[i] - P.lo[i]) * S ** g[i]) / 255; });
+    };
+    const o = new Float32Array(N3 ** 3 * 4);
+    for (let b = 0, i = 0; b < N3; b++) for (let gg = 0; gg < N3; gg++) for (let r = 0; r < N3; r++, i += 4) { o.set(grade([r, gg, b].map(x => x / (N3 - 1))), i); o[i + 3] = 1; }
+    return o;
   };
-  const o = new Float32Array(N3 ** 3 * 4);
-  for (let b = 0, i = 0; b < N3; b++) for (let gg = 0; gg < N3; gg++) for (let r = 0; r < N3; r++, i += 4) { o.set(grade([r, gg, b].map(x => x / (N3 - 1))), i); o[i + 3] = 1; }
-  return o;
 })();
+const lutOf = k => LOOKS[k].lut ??= bake(LOOKS[k]);
 
 const VS = `#version 300 es
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const FS = `#version 300 es
 precision highp float;precision highp int;precision highp sampler3D;
-uniform sampler2D S;uniform sampler3D L;uniform float amt,gr,gs,seed;uniform vec2 off,res;out vec4 o;
+uniform sampler2D S;uniform sampler3D L;uniform float amt,gr,gs,seed,cg;uniform vec2 off,res;out vec4 o;
 uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
 vec4 cell(vec2 q){uvec3 a=pcg(uvec3(uvec2(q),uint(seed)));uvec3 b=pcg(a^uvec3(0x9E3779B9u));vec3 u=vec3(a>>8u)/16777216.,w=vec3(b>>8u)/16777216.;return vec4(u.x+u.y-1.,w-.5);}
 vec4 noise(vec2 p){if(gs<=1.)return cell(p);vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cell(i),cell(i+vec2(1,0)),f.x),mix(cell(i+vec2(0,1)),cell(i+1.),f.x),f.y);}
@@ -916,7 +956,7 @@ void main(){
   if(gr>0.){
     vec4 n=noise(vec2(off.x+fc.x,off.y+res.y-1.-fc.y)/gs);
     float y=dot(r,vec3(.2126,.7152,.0722));
-    r+=gr*.12*(.3+2.8*y*(1.-y))*(n.x+.35*n.yzw);
+    r+=gr*.12*(.3+2.8*y*(1.-y))*(n.x+cg*n.yzw);
   }
   o=vec4(clamp(r,0.,1.),c.a);
 }`;
@@ -945,12 +985,18 @@ function mkGL(cv, alpha = true) {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     gl.useProgram(p);
     const u = {};
-    for (const n of ['S', 'L', 'amt', 'gr', 'gs', 'seed', 'off', 'res']) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ['S', 'L', 'amt', 'gr', 'gs', 'seed', 'cg', 'off', 'res']) u[n] = gl.getUniformLocation(p, n);
     gl.bindVertexArray(gl.createVertexArray());
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
-    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, N3, N3, N3, 0, gl.RGBA, gl.FLOAT, LUT);
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE);
+    const L3 = {};
+    const lut = k => {
+      gl.activeTexture(gl.TEXTURE1);
+      if (L3[k]) { gl.bindTexture(gl.TEXTURE_3D, L3[k]); return; }
+      gl.bindTexture(gl.TEXTURE_3D, L3[k] = gl.createTexture());
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, N3, N3, N3, 0, gl.RGBA, gl.FLOAT, lutOf(k));
+      for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, q, gl.LINEAR);
+      for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, q, gl.CLAMP_TO_EDGE);
+    };
+    lut('amber');
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
@@ -958,10 +1004,12 @@ function mkGL(cv, alpha = true) {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS), max = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), vp[0], vp[1]);
     const run = (src, w, h, o) => {
+      const k = LOOKS[o.look] ? o.look : 'amber';
       gl.useProgram(p); gl.viewport(0, 0, w, h);
+      lut(k);
       gl.activeTexture(gl.TEXTURE0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-      gl.uniform1f(u.amt, o.amt); gl.uniform1f(u.gr, o.gr); gl.uniform1f(u.gs, o.gs || 1); gl.uniform1f(u.seed, o.seed || 0);
+      gl.uniform1f(u.amt, o.amt); gl.uniform1f(u.gr, o.gr); gl.uniform1f(u.gs, o.gs || 1); gl.uniform1f(u.seed, o.seed || 0); gl.uniform1f(u.cg, LOOKS[k].mono ? 0 : 0.35);
       gl.uniform2f(u.off, o.x || 0, o.y || 0); gl.uniform2f(u.res, w, h);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -1015,9 +1063,10 @@ let lit = [], lcur = null, lq = Promise.resolve(), lbusy = false, lcancel = fals
 const pgl = () => PG === undefined ? (PG = mkGL(lcv)) : PG;
 const ugl = () => UG === undefined ? (UG = mkGL(document.createElement('canvas'))) : UG;
 const lget = () => lit.find(i => i.id === lcur);
-const lset = () => ({ amt: lamt.value / 100, gr: lgr.value / 100 });
+let llook = 'amber';
+const lset = () => ({ amt: lamt.value / 100, gr: lgr.value / 100, look: llook });
 const lisJpg = it => /\.(jpe?g|heic|heif)$/i.test(it.name) || /jpeg|hei[cf]/.test(it.file.type);
-const lout = it => (it.name.replace(/\.[^.]+$/, '') || (it.video ? 'video' : 'image')) + '_70s.' + (it.video ? 'mp4' : lisJpg(it) ? 'jpg' : 'png');
+const lout = (it, k = llook) => (it.name.replace(/\.[^.]+$/, '') || (it.video ? 'video' : 'image')) + '_' + LOOKS[k].tag + '.' + (it.video ? 'mp4' : lisJpg(it) ? 'jpg' : 'png');
 const mmss = t => { const s = Math.round(isFinite(t) ? t : 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const grainCell = (w, h) => Math.max(1, Math.min(w, h) / 1200);
 function shrink(src, w, h, max) {
@@ -1069,7 +1118,7 @@ async function lthumb(it) {
   const G = ugl();
   if (!G || !it.small) return;
   const o = lset();
-  G.draw(it.small, it.small.width, it.small.height, { amt: o.amt, gr: o.gr * 0.5, gs: 1, seed: 7 });
+  G.draw(it.small, it.small.width, it.small.height, { ...o, gr: o.gr * 0.5, gs: 1, seed: 7 });
   const b = await new Promise(r => G.cv.toBlob(r, 'image/jpeg', 0.85));
   if (!b) return;
   if (it.th) URL.revokeObjectURL(it.th);
@@ -1088,7 +1137,7 @@ function lpaint() {
   if (it.video) { if (lvid.dataset.id !== String(it.id) || lvid.readyState < 2) return; s = lvid; w = lvid.videoWidth; h = lvid.videoHeight; }
   else { if (lprevId !== it.id || !lprev) return; s = lprev; w = s.width; h = s.height; }
   const k = Math.min(1, 1920 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), o = lset();
-  G.draw(s, W, H, { amt: lorig ? 0 : o.amt, gr: lorig ? 0 : o.gr, gs: Math.max(1, grainCell(it.w, it.h) * W / it.w), seed: it.video ? 1 + Math.floor(lvid.currentTime * 30) : 7 });
+  G.draw(s, W, H, { look: o.look, amt: lorig ? 0 : o.amt, gr: lorig ? 0 : o.gr, gs: Math.max(1, grainCell(it.w, it.h) * W / it.w), seed: it.video ? 1 + Math.floor(lvid.currentTime * 30) : 7 });
 }
 async function lshow() {
   const it = lget(), my = ++lgen;
@@ -1125,6 +1174,32 @@ function ltick() {
 }
 const lloop = () => { lpaint(); ltick(); lraf = lvid.paused ? 0 : requestAnimationFrame(lloop); };
 
+const llooks = $('#llooks');
+let ltile = null, LSAMP = null;
+const lsample = () => LSAMP ??= (() => {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 180;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 240, 0), v = x.createLinearGradient(0, 0, 0, 180);
+  [[0, '#d9a07a'], [.2, '#c8463c'], [.4, '#d6b24a'], [.6, '#4f8a4a'], [.8, '#4f82b8'], [1, '#9c7ab0']].forEach(([t, k]) => g.addColorStop(t, k));
+  x.fillStyle = g; x.fillRect(0, 0, 240, 180);
+  [[0, 'rgb(255 255 255 / .75)'], [.45, 'rgb(255 255 255 / 0)'], [.55, 'rgb(0 0 0 / 0)'], [1, 'rgb(0 0 0 / .85)']].forEach(([t, k]) => v.addColorStop(t, k));
+  x.fillStyle = v; x.fillRect(0, 0, 240, 180);
+  return c;
+})();
+function ltiles() {
+  const it = lget(), ok = it && it.st === 'ok' && it.small, key = ok ? it.id : 0;
+  if (key === ltile || lsec.hidden) return;
+  const G = ugl();
+  if (!G) return;
+  ltile = key;
+  const src = ok ? it.small : lsample(), sw = src.width, sh = src.height;
+  for (const b of llooks.querySelectorAll('[data-look]')) {
+    const c = b.querySelector('canvas'), r = c.width / c.height, cw = Math.min(sw, sh * r), ch = cw / r;
+    G.draw(src, sw, sh, { amt: 1, gr: 0, look: b.dataset.look });
+    c.getContext('2d').drawImage(G.cv, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  }
+}
+const llookSync = () => { for (const b of llooks.querySelectorAll('[data-look]')) b.setAttribute('aria-checked', b.dataset.look === llook); };
+
 function ldraw() {
   if (!lit.some(i => i.id === lcur)) lcur = lit[0]?.id ?? null;
   const it = lget();
@@ -1139,7 +1214,7 @@ function ldraw() {
   const nv = lit.filter(i => i.video).length, ni = lit.length - nv;
   $('#lcount').textContent = !lit.length ? '' : !nv ? `共 ${ni} 张图片` : !ni ? `共 ${nv} 个视频` : `共 ${ni} 张图片，${nv} 个视频`;
   $('#lclear').hidden = !lit.length;
-  lsync();
+  lsync(); ltiles();
 }
 function lsync() {
   const it = lget(), ok = lit.filter(i => i.st === 'ok').length, off = dl === null;
@@ -1255,13 +1330,13 @@ async function lexport(list) {
       };
       tick(0);
       try {
-        const k = o.amt + '|' + o.gr;
+        const k = o.amt + '|' + o.gr + '|' + o.look;
         let b = it.out?.key === k ? it.out.blob : null;
         if (!b) { b = it.video ? await lvideo(it, o, tick) : await lrender(it, o); if (it.video) it.out = { key: k, blob: b }; }
         if (lcancel) break;
         if (it.video && it.mute) mute++;
-        let n = lout(it), c = 2;
-        while (used.has(n)) n = lout(it).replace(/(\.\w+)$/, `(${c++})$1`);
+        let n = lout(it, o.look), c = 2;
+        while (used.has(n)) n = lout(it, o.look).replace(/(\.\w+)$/, `(${c++})$1`);
         used.add(n);
         if (z) await z.add(n, b); else await save(n, b);
         done++;
@@ -1270,14 +1345,15 @@ async function lexport(list) {
         bad.push(`${it.name}（${e?.code ? why(e) : e?.message || e}）`);
       } finally { const b = pb(); if (b) b.textContent = ''; }
     }
-    if (!lcancel && z && done) { lall.textContent = '正在打包…'; lmsg.textContent = '正在打包…'; await save(`70s复古_${done}个.zip`, z.end()); }
-    lmsg.textContent = lcancel ? '已取消' : [done ? (z ? `已导出 ${done} 个，打包为 ZIP` : `已导出 ${lout(list[0])}`) : '', bad.length ? `${bad.length} 个没能处理：${bad.join('；')}` : '', mute ? `有 ${mute} 个视频的声音没能保留` : ''].filter(Boolean).join('。');
+    if (!lcancel && z && done) { lall.textContent = '正在打包…'; lmsg.textContent = '正在打包…'; await save(`${LOOKS[o.look].zh}_${done}个.zip`, z.end()); }
+    lmsg.textContent = lcancel ? '已取消' : [done ? (z ? `已导出 ${done} 个，打包为 ZIP` : `已导出 ${lout(list[0], o.look)}`) : '', bad.length ? `${bad.length} 个没能处理：${bad.join('；')}` : '', mute ? `有 ${mute} 个视频的声音没能保留` : ''].filter(Boolean).join('。');
   } catch (e) { lmsg.textContent = lcancel ? '已取消' : why(e); }
   lbar.style.width = done && !lcancel ? '100%' : '0';
   lbusy = false; lcancel = false; lsync();
 }
-function lcube() {
-  let s = 'TITLE "70s Vintage Print"\n# 33-point 3D LUT, sRGB / Rec.709 in and out. Colour only, no grain.\nLUT_3D_SIZE 33\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n';
+function lcube(k) {
+  const LUT = lutOf(k);
+  let s = `TITLE "${LOOKS[k].en}"\n# 33-point 3D LUT, sRGB / Rec.709 in and out. Colour only, no grain.\nLUT_3D_SIZE 33\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n`;
   for (let i = 0; i < LUT.length; i += 4) s += `${LUT[i].toFixed(6)} ${LUT[i + 1].toFixed(6)} ${LUT[i + 2].toFixed(6)}\n`;
   return new Blob([s], { type: 'text/plain' });
 }
@@ -1285,7 +1361,7 @@ function lcube() {
 const HEAD = {
   red: ['Red Mount', '21:9 红底', '21:9 · #FF0000 · Lossless PNG', '添加图片'],
   video: ['Frame Grab', '视频截帧', 'One frame per shot · Full-size PNG', '选择视频'],
-  lut: ['Seventies', '70 年代复古', 'Faded print · Grain · JPG / PNG / MP4', '添加图片或视频']
+  lut: ['Seventies', '70 年代复古', 'Amber · Faded film · Silver · JPG / PNG / MP4', '添加图片或视频']
 };
 function show(n) {
   tab = n;
@@ -1294,19 +1370,26 @@ function show(n) {
   const [en, zh, spec, act] = HEAD[n];
   $('#ttl-en').textContent = en; $('#ttl-zh').textContent = zh; $('#spec').textContent = spec; $('#add').textContent = act;
   try { history.replaceState(null, '', n === 'video' ? '#video' : n === 'lut' ? '#70s' : location.pathname + location.search); } catch (e) {}
-  if (n !== 'lut') lvid.pause();
+  if (n !== 'lut') lvid.pause(); else ltiles();
   if (V?.state === 'scan' && !held() && RVFC) vid.play().catch(() => {});
 }
 
 $('#tab-red').addEventListener('click', () => show('red'));
 $('#tab-video').addEventListener('click', () => show('video'));
 $('#tab-lut').addEventListener('click', () => { show('lut'); lpaint(); });
-try { const s = JSON.parse(localStorage.getItem('red219.lut')); if (Array.isArray(s)) { lamt.value = s[0]; lgr.value = s[1]; } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('red219.lut')); if (Array.isArray(s)) { lamt.value = s[0]; lgr.value = s[1]; if (LOOKS[s[2]]) llook = s[2]; } } catch (e) {}
+const lkeep = () => { try { localStorage.setItem('red219.lut', JSON.stringify([lamt.value, lgr.value, llook])); } catch (e) {} };
+llookSync();
+llooks.addEventListener('click', e => {
+  const b = e.target.closest('[data-look]');
+  if (!b || b.dataset.look === llook) return;
+  llook = b.dataset.look; llookSync(); lkeep(); lpaint(); lretint();
+});
 const lsl = () => { $('#lamtv').textContent = lamt.value + '%'; $('#lgrv').textContent = lgr.value; };
 lsl();
 for (const r of [lamt, lgr]) {
   r.addEventListener('input', () => { lsl(); lpaint(); });
-  r.addEventListener('change', () => { try { localStorage.setItem('red219.lut', JSON.stringify([lamt.value, lgr.value])); } catch (e) {} lretint(); });
+  r.addEventListener('change', () => { lkeep(); lretint(); });
 }
 const orig = v => { if (lorig === v) return; lorig = v; ltag.hidden = !v; lpaint(); };
 lcv.addEventListener('pointerdown', e => { if (e.button === 0) orig(true); });
@@ -1331,7 +1414,8 @@ lall.addEventListener('click', () => lexport(lit));
 lstop.addEventListener('click', () => { if (!lbusy) return; lcancel = true; ljob?.cancel(); lmsg.textContent = '正在取消…'; });
 $('#lclear').addEventListener('click', () => { if (lbusy || !lit.length) return; lit.forEach(lforget); lit = []; lmsg.textContent = '已清空'; lshow(); });
 $('#lcube').addEventListener('click', async () => {
-  try { await save('70s复古.cube', lcube()); lmsg.textContent = '已下载 70s复古.cube。在剪映、PR、达芬奇里作为 LUT 导入即可，只含调色，不含颗粒。'; }
+  const k = llook, n = LOOKS[k].zh + '.cube';
+  try { await save(n, lcube(k)); lmsg.textContent = `已下载 ${n}。在剪映、PR、达芬奇里作为 LUT 导入即可，只含调色，不含颗粒。`; }
   catch (e) { lmsg.textContent = why(e); }
 });
 vpick.addEventListener('change', () => { const f = [...vpick.files].find(isVideo); if (f) loadVideo(f); vpick.value = ''; });
