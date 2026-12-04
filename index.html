@@ -106,6 +106,26 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .fempty{grid-column:1/-1;margin:0;color:var(--mute);font-size:15px}
 #vmsg{margin-top:12px}
 #vmsg:empty{display:none}
+.lview canvas{position:absolute;inset:0;margin:auto;display:block;max-width:100%;max-height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.player.empty canvas{display:none}
+.lsrc{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.ltag{position:absolute;top:12px;left:12px;padding:2px 9px;background:rgb(0 0 0 / .6);color:#fff;font-size:13px;pointer-events:none}
+.lctl{display:flex;align-items:center;gap:12px;height:44px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lctl button{width:44px;height:36px;padding:0;border:0;display:grid;place-items:center;color:var(--ink)}
+.lctl svg{width:14px;height:14px;fill:currentColor}
+.lctl input{flex:1}
+.lnote{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#lcube{display:block;height:auto;min-height:32px;margin-top:6px;padding:5px 0;white-space:normal;text-align:left;line-height:1.5}
+#lsec .msg{margin-top:12px}
+#lsec .msg:empty{display:none}
+.lstrip .th,.lstrip .addt{width:132px}
+.lstrip .sel,.lstrip .addt{aspect-ratio:4/3}
+.lstrip .sel{background:var(--line)}
+.lstrip .sel img{position:static;width:100%;height:100%;object-fit:cover}
+.lstrip .sel span{color:var(--mute)}
+.lstrip .sel em{position:absolute;left:6px;bottom:5px;padding:0 5px;background:rgb(0 0 0 / .55);color:#fff;font-size:12px;font-style:normal;font-variant-numeric:tabular-nums}
+.lstrip .sel b{position:absolute;inset:0;display:grid;place-items:center;background:rgb(0 0 0 / .5);color:#fff;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.lstrip .sel b:empty{display:none}
 @media(max-width:820px){.vtop{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
 .fhead .grow{flex-basis:100%;order:3}
@@ -125,13 +145,14 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 <header>
   <div>
     <h1>21:9 红底</h1>
-    <p class="lede">把任意比例的图片等比放到 21:9 红底上，居中贴边，原图像素一个不动，导出无损 PNG。也可以从视频里按镜头自动截帧，再一键转成红底。全部在你的浏览器里处理，不会上传。</p>
+    <p class="lede">把任意比例的图片等比放到 21:9 红底上，居中贴边，原图像素一个不动，导出无损 PNG。也可以从视频里按镜头自动截帧，再一键转成红底；或者给图片和视频批量套上 70 年代老照片的颜色。全部在你的浏览器里处理，不会上传。</p>
   </div>
   <button id="add" type="button">添加图片</button>
 </header>
 <nav class="tabs" role="tablist">
   <button class="tab" type="button" role="tab" id="tab-red" aria-selected="true" aria-controls="red">红底</button>
   <button class="tab" type="button" role="tab" id="tab-video" aria-selected="false" aria-controls="vsec">视频截帧</button>
+  <button class="tab" type="button" role="tab" id="tab-lut" aria-selected="false" aria-controls="lsec">70s 复古</button>
 </nav>
 <main>
 <section id="red" role="tabpanel" aria-labelledby="tab-red">
@@ -166,9 +187,31 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   <p class="msg" id="vmsg" aria-live="polite"></p>
   <div class="fgrid" id="fgrid"></div>
 </section>
+<section id="lsec" role="tabpanel" aria-labelledby="tab-lut" hidden>
+  <div class="vtop">
+    <div>
+      <div class="player lview empty" id="lview"><canvas id="lcv" aria-label="效果预览，按住看原图"></canvas><video class="lsrc" id="lvid" playsinline preload="auto"></video><div class="vdrop" id="ldrop"></div><span class="ltag" id="ltag" hidden>原图</span></div>
+      <div class="prog"><i id="lbar"></i></div>
+      <div class="lctl" id="lctl" hidden><button id="lplay" type="button" aria-label="播放"></button><input type="range" id="lseek" min="0" max="1000" value="0" aria-label="播放进度"><span id="ltime"></span></div>
+    </div>
+    <div>
+      <p class="name" id="lname">还没有图片或视频</p>
+      <dl class="kv" id="lkv"></dl>
+      <label class="sens"><span>强度<output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
+      <label class="sens"><span>颗粒<output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
+      <p class="lnote">按住画面可以看原图。</p>
+      <div class="vacts"><button id="lone" class="pri" type="button">导出</button><button id="lall" type="button" hidden>全部导出 ZIP</button><button id="lstop" type="button" hidden>取消</button></div>
+      <p class="msg" id="lmsg" aria-live="polite"></p>
+      <button class="link" id="lcube" type="button">下载 .cube 调色文件</button>
+    </div>
+  </div>
+  <div class="bar"><span id="lcount"></span><button id="lclear" class="link" type="button">清空</button></div>
+  <div class="strip lstrip" id="lstrip"></div>
+</section>
 </main>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="vpick" accept="video/*,.mkv,.mov,.m4v" hidden>
+<input type="file" id="lpick" accept="image/*,video/*,.mkv,.mov,.m4v" multiple hidden>
 </div>
 <script>
 {
@@ -180,6 +223,7 @@ const te = new TextEncoder();
 let items = [], cur = null, shown = '', busy = false, uid = 0, last = null, drag = 0, dl;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const isImg = f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name);
 const S = (b, o, n) => String.fromCharCode(...b.subarray(o, o + n));
 const cat = a => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let p = 0; for (const x of a) { o.set(x, p); p += x.length; } return o; };
 const zlib = async (b, undo) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(undo ? new DecompressionStream('deflate') : new CompressionStream('deflate'))).arrayBuffer());
@@ -416,7 +460,7 @@ function draw() {
 }
 
 function add(files) {
-  const list = [...files].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(f.name));
+  const list = [...files].filter(isImg);
   if (!list.length) { say('没有找到图片文件'); return; }
   items = items.filter(i => !i.sample);
   const fresh = list.map(f => ({ id: ++uid, file: f, name: f.name || '粘贴的图片.png', url: URL.createObjectURL(f), st: 'load' }));
@@ -690,6 +734,7 @@ function vsync() {
 }
 function vhint() {
   vdrop.innerHTML = drag ? '松开即可添加' : '拖入视频，或点击这里选择<small>支持 MP4（H.264）、WebM、MOV；视频只在你的浏览器里处理</small>';
+  ldrop.innerHTML = drag ? '松开即可添加' : '拖入图片或视频，或点击这里选择<small>可以一次选多个；图片导出原尺寸，视频导出 MP4 并保留声音</small>';
 }
 function drawFrames() {
   const fs = frames(), ok = fs.filter(f => !f.ph);
@@ -776,17 +821,475 @@ async function loadVideo(file) {
   }
 }
 
+/* ---------- 70s 复古 ----------
+   The look is an aged 1970s colour print: the cyan dye has faded, so the picture leans amber, shadows
+   sink to warm brown, whites turn cream, blue skies go grey-beige, greens stay deep bottle-green and reds
+   get richer. It is written as a formula (OKLab hue/chroma moves, then per-channel print curves) and
+   baked into one 33-point 3D LUT, so the preview, the exports and the .cube download all agree.
+   Grain is added after the LUT, strongest in the mid-tones. Images: original size, tiled through WebGL.
+   Videos: decoded and re-encoded with WebCodecs (Mediabunny, loaded on first use), sound copied as is. */
+const lsec = $('#lsec'), lview = $('#lview'), lcv = $('#lcv'), lvid = $('#lvid'), ldrop = $('#ldrop'), ltag = $('#ltag');
+const lname = $('#lname'), lkv = $('#lkv'), lamt = $('#lamt'), lgr = $('#lgr'), lmsg = $('#lmsg'), lstrip = $('#lstrip'), lpick = $('#lpick');
+const lone = $('#lone'), lall = $('#lall'), lstop = $('#lstop'), lbar = $('#lbar'), lctl = $('#lctl'), lplay = $('#lplay'), lseek = $('#lseek'), ltime = $('#ltime');
+const N3 = 33;
+const LUT = (() => {
+  const M1 = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]];
+  const M2 = [[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]];
+  const I2 = [[1, 0.3963377774, 0.2158037573], [1, -0.1055613458, -0.0638541728], [1, -0.0894841775, -1.2914855480]];
+  const I1 = [[4.0767416621, -3.3077115913, 0.2309699292], [-1.2684380046, 2.6097574011, -0.3413193965], [-0.0041960863, -0.7034186147, 1.7076147010]];
+  const mul = (M, v) => M.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const eotf = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const oetf = c => { c = Math.min(1, Math.max(0, c)); return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055; };
+  const sm = x => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+  const bump = (h, c, w) => { const d = Math.abs(((h - c + 180) % 360 + 360) % 360 - 180); return d < w ? 0.5 + 0.5 * Math.cos(Math.PI * d / w) : 0; };
+  const R = Math.PI / 180;
+  /* print curves: where black, mid-grey and white of each channel land after printing (0-255) */
+  const lo = [30, 18, 14], hi = [247, 236, 212], g = [162, 118, 88].map((m, i) => Math.log((m - lo[i]) / (hi[i] - lo[i])) / Math.log(0.5));
+  const grade = rgb => {
+    const [L, a, b] = mul(M2, mul(M1, rgb.map(eotf)).map(Math.cbrt));
+    let C = Math.hypot(a, b), h = ((Math.atan2(b, a) / R) % 360 + 360) % 360;
+    h += 16 * bump(h, 150, 40) - 25 * bump(h, 255, 45) + 14 * bump(h, 330, 35) - 8 * bump(h, 100, 25);
+    C *= 0.9 * (1 + 0.12 * bump(h, 40, 35) + 0.18 * bump(h, 165, 40) - 0.45 * bump(h, 245, 55) - 0.08 * bump(h, 105, 25));
+    const lin = mul(I1, mul(I2, [L, C * Math.cos(h * R), C * Math.sin(h * R)]).map(x => x * x * x));
+    const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], mn = Math.min(...lin), mx = Math.max(...lin);
+    let t = 1;
+    if (mn < 0) t = Math.min(t, y / (y - mn + 1e-9));
+    if (mx > 1) t = Math.min(t, (1 - y) / (mx - y + 1e-9));
+    t = Math.min(1, Math.max(0, t));
+    return lin.map((c, i) => { const s = oetf(y + (c - y) * t), S = s + 0.4 * (sm(s) - s); return (lo[i] + (hi[i] - lo[i]) * S ** g[i]) / 255; });
+  };
+  const o = new Float32Array(N3 ** 3 * 4);
+  for (let b = 0, i = 0; b < N3; b++) for (let gg = 0; gg < N3; gg++) for (let r = 0; r < N3; r++, i += 4) { o.set(grade([r, gg, b].map(x => x / (N3 - 1))), i); o[i + 3] = 1; }
+  return o;
+})();
+
+const VS = `#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const FS = `#version 300 es
+precision highp float;precision highp int;precision highp sampler3D;
+uniform sampler2D S;uniform sampler3D L;uniform float amt,gr,gs,seed;uniform vec2 off,res;out vec4 o;
+uvec3 pcg(uvec3 v){v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
+vec4 cell(vec2 q){uvec3 a=pcg(uvec3(uvec2(q),uint(seed)));uvec3 b=pcg(a^uvec3(0x9E3779B9u));vec3 u=vec3(a>>8u)/16777216.,w=vec3(b>>8u)/16777216.;return vec4(u.x+u.y-1.,w-.5);}
+vec4 noise(vec2 p){if(gs<=1.)return cell(p);vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(cell(i),cell(i+vec2(1,0)),f.x),mix(cell(i+vec2(0,1)),cell(i+1.),f.x),f.y);}
+void main(){
+  vec2 fc=floor(gl_FragCoord.xy);
+  vec4 c=texture(S,vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/res);
+  vec3 s=clamp(c.rgb,0.,1.),r=mix(s,texture(L,s*(32./33.)+.5/33.).rgb,amt);
+  if(gr>0.){
+    vec4 n=noise(vec2(off.x+fc.x,off.y+res.y-1.-fc.y)/gs);
+    float y=dot(r,vec3(.2126,.7152,.0722));
+    r+=gr*.12*(.3+2.8*y*(1.-y))*(n.x+.35*n.yzw);
+  }
+  o=vec4(clamp(r,0.,1.),c.a);
+}`;
+/* Second pass for video: pack the graded frame into I420 (BT.709, limited range), four samples per texel,
+   rows top-down: Y plane, then U, then V. Encoders tag such frames as ordinary tv-range BT.709. */
+const PK = `#version 300 es
+precision highp float;precision highp int;
+uniform sampler2D A;uniform ivec2 sz;out vec4 o;
+const vec3 K=vec3(.2126,.7152,.0722);
+vec3 px(int x,int y){return texelFetch(A,ivec2(min(x,sz.x-1),sz.y-1-min(y,sz.y-1)),0).rgb;}
+float yv(int x,int y){return(16.+219.*dot(px(x,y),K))/255.;}
+float cv(int x,int y,bool v){vec3 c=(px(2*x,2*y)+px(2*x+1,2*y)+px(2*x,2*y+1)+px(2*x+1,2*y+1))*.25;float l=dot(c,K);return(128.+224.*(v?(c.r-l)/1.5748:(c.b-l)/1.8556))/255.;}
+void main(){
+  ivec2 f=ivec2(gl_FragCoord.xy);int H=sz.y,H2=(H+1)/2,x=4*f.x;
+  if(f.y<H){o=vec4(yv(x,f.y),yv(x+1,f.y),yv(x+2,f.y),yv(x+3,f.y));return;}
+  bool v=f.y>=H+H2;int y=f.y-H-(v?H2:0);
+  o=vec4(cv(x,y,v),cv(x+1,y,v),cv(x+2,y,v),cv(x+3,y,v));
+}`;
+function mkGL(cv, alpha = true) {
+  try {
+    const gl = cv.getContext('webgl2', { alpha, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false, depth: false, stencil: false });
+    if (!gl) return null;
+    const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    gl.useProgram(p);
+    const u = {};
+    for (const n of ['S', 'L', 'amt', 'gr', 'gs', 'seed', 'off', 'res']) u[n] = gl.getUniformLocation(p, n);
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, N3, N3, N3, 0, gl.RGBA, gl.FLOAT, LUT);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(u.S, 0); gl.uniform1i(u.L, 1);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS), max = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), vp[0], vp[1]);
+    const run = (src, w, h, o) => {
+      gl.useProgram(p); gl.viewport(0, 0, w, h);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.uniform1f(u.amt, o.amt); gl.uniform1f(u.gr, o.gr); gl.uniform1f(u.gs, o.gs || 1); gl.uniform1f(u.seed, o.seed || 0);
+      gl.uniform2f(u.off, o.x || 0, o.y || 0); gl.uniform2f(u.res, w, h);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    let Y = null;
+    return {
+      cv, max,
+      draw(src, w, h, o) {
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+        run(src, w, h, o);
+      },
+      /* graded frame as I420 bytes, or null if the frame is too big for this GPU */
+      yuv(src, w, h, o) {
+        const TW = Math.ceil(w / 4), H2 = (h + 1) >> 1, TH = h + 2 * H2;
+        if (w > max || TH > max) return null;
+        if (!Y) {
+          const q = gl.createProgram();
+          gl.attachShader(q, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(q, sh(gl.FRAGMENT_SHADER, PK)); gl.linkProgram(q);
+          if (!gl.getProgramParameter(q, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(q));
+          const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; };
+          gl.activeTexture(gl.TEXTURE2);
+          Y = { q, A: gl.getUniformLocation(q, 'A'), sz: gl.getUniformLocation(q, 'sz'), ta: tex(), tb: tex(), fa: gl.createFramebuffer(), fb: gl.createFramebuffer(), w: 0, h: 0 };
+          gl.activeTexture(gl.TEXTURE0);
+        }
+        if (Y.w !== w || Y.h !== h) {
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, Y.ta); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, Y.fa); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, Y.ta, 0);
+          gl.bindTexture(gl.TEXTURE_2D, Y.tb); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, Y.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, Y.tb, 0);
+          gl.bindTexture(gl.TEXTURE_2D, Y.ta);
+          gl.activeTexture(gl.TEXTURE0);
+          Object.assign(Y, { w, h, buf: new Uint8Array(TW * 4 * TH) });
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, Y.fa);
+        run(src, w, h, o);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, Y.fb);
+        gl.useProgram(Y.q); gl.viewport(0, 0, TW, TH);
+        gl.uniform1i(Y.A, 2); gl.uniform2i(Y.sz, w, h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.readPixels(0, 0, TW, TH, gl.RGBA, gl.UNSIGNED_BYTE, Y.buf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const s = TW * 4;
+        return { buf: Y.buf, layout: [{ offset: 0, stride: s }, { offset: s * h, stride: s }, { offset: s * (h + H2), stride: s }] };
+      },
+      lose() { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+    };
+  } catch (e) { return null; }
+}
+
+let lit = [], lcur = null, lq = Promise.resolve(), lbusy = false, lcancel = false, ljob = null, lorig = false, lgen = 0, lprev = null, lprevId = 0, PG, UG, MB = null;
+const pgl = () => PG === undefined ? (PG = mkGL(lcv)) : PG;
+const ugl = () => UG === undefined ? (UG = mkGL(document.createElement('canvas'))) : UG;
+const lget = () => lit.find(i => i.id === lcur);
+const lset = () => ({ amt: lamt.value / 100, gr: lgr.value / 100 });
+const lisJpg = it => /\.(jpe?g|heic|heif)$/i.test(it.name) || /jpeg|hei[cf]/.test(it.file.type);
+const lout = it => (it.name.replace(/\.[^.]+$/, '') || (it.video ? 'video' : 'image')) + '_70s.' + (it.video ? 'mp4' : lisJpg(it) ? 'jpg' : 'png');
+const mmss = t => { const s = Math.round(isFinite(t) ? t : 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const grainCell = (w, h) => Math.max(1, Math.min(w, h) / 1200);
+function shrink(src, w, h, max) {
+  const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+const ready = v => new Promise(res => {
+  if (v.readyState >= 2) return res(true);
+  const done = ok => { clearTimeout(tm); v.removeEventListener('loadeddata', y); v.removeEventListener('error', n); res(ok); };
+  const y = () => done(true), n = () => done(false), tm = setTimeout(() => done(false), 20000);
+  v.addEventListener('loadeddata', y); v.addEventListener('error', n);
+});
+const seekEl = (v, t) => new Promise(res => {
+  let sk = false, fr = !RVFC;
+  const fin = () => { if (sk && fr) res(); };
+  setTimeout(res, 8000);
+  if (RVFC) v.requestVideoFrameCallback(() => { fr = true; fin(); });
+  v.addEventListener('seeked', () => { sk = true; if (!fr) setTimeout(() => { fr = true; fin(); }, 300); fin(); }, { once: true });
+  v.currentTime = t;
+});
+
+async function lload(it) {
+  try {
+    if (it.video) {
+      const v = document.createElement('video'), u = URL.createObjectURL(it.file);
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+      try {
+        if (!await ready(v) || !v.videoWidth) throw 0;
+        it.w = v.videoWidth; it.h = v.videoHeight; it.dur = v.duration;
+        await seekEl(v, Math.min(1, (isFinite(it.dur) ? it.dur : 0) * 0.2));
+        it.small = shrink(v, it.w, it.h, 320);
+      } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(u); }
+    } else {
+      const s = await decode(it.file, 'default');
+      [it.w, it.h] = dims(s);
+      it.small = shrink(s, it.w, it.h, 320);
+      s.close?.();
+    }
+    it.st = 'ok';
+    await lthumb(it);
+  } catch (e) { it.st = 'err'; }
+  if (!lit.includes(it)) return;
+  ldraw();
+  if (it.id === lcur) lshow();
+}
+async function lthumb(it) {
+  const G = ugl();
+  if (!G || !it.small) return;
+  const o = lset();
+  G.draw(it.small, it.small.width, it.small.height, { amt: o.amt, gr: o.gr * 0.5, gs: 1, seed: 7 });
+  const b = await new Promise(r => G.cv.toBlob(r, 'image/jpeg', 0.85));
+  if (!b) return;
+  if (it.th) URL.revokeObjectURL(it.th);
+  it.th = URL.createObjectURL(b);
+  const im = lstrip.querySelector(`[data-l="${it.id}"] img`);
+  if (im) im.src = it.th;
+}
+let ltint = 0;
+async function lretint() { const my = ++ltint; for (const it of lit) { if (my !== ltint) return; if (it.st === 'ok') await lthumb(it); } }
+
+/* Preview: the current image at up to 1920 px, or the playing video frame by frame. */
+function lpaint() {
+  const it = lget(), G = it && it.st === 'ok' ? pgl() : null;
+  if (!G) return;
+  let s, w, h;
+  if (it.video) { if (lvid.dataset.id !== String(it.id) || lvid.readyState < 2) return; s = lvid; w = lvid.videoWidth; h = lvid.videoHeight; }
+  else { if (lprevId !== it.id || !lprev) return; s = lprev; w = s.width; h = s.height; }
+  const k = Math.min(1, 1920 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), o = lset();
+  G.draw(s, W, H, { amt: lorig ? 0 : o.amt, gr: lorig ? 0 : o.gr, gs: Math.max(1, grainCell(it.w, it.h) * W / it.w), seed: it.video ? 1 + Math.floor(lvid.currentTime * 30) : 7 });
+}
+async function lshow() {
+  const it = lget(), my = ++lgen;
+  ldraw();
+  if (!it || it.st !== 'ok') return;
+  if (!pgl()) { lmsg.textContent = '这个浏览器无法启用 WebGL2，不能预览和处理。请用最新版 Chrome、Edge 或 Safari。'; return; }
+  if (it.video) {
+    if (lvid.dataset.id !== String(it.id)) {
+      lvid.pause();
+      if (lvid.src) URL.revokeObjectURL(lvid.src);
+      lvid.dataset.id = it.id; lvid.src = URL.createObjectURL(it.file);
+      if (!await ready(lvid) || my !== lgen) return;
+      await seekEl(lvid, Math.min(1, (isFinite(it.dur) ? it.dur : 0) * 0.2));
+      if (my !== lgen) return;
+    }
+  } else {
+    lvid.pause();
+    if (lprevId !== it.id) {
+      const s = await decode(it.file, 'default');
+      if (my !== lgen) { s.close?.(); return; }
+      lprev = shrink(s, it.w, it.h, 1920); lprevId = it.id; s.close?.();
+    }
+  }
+  lpaint(); ltick();
+}
+const ICON = { play: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg>', pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 1.5h3.2v11H2.5zm5.8 0h3.2v11H8.3z"/></svg>' };
+let lseeking = false, lraf = 0;
+function ltick() {
+  const d = lvid.duration;
+  lplay.innerHTML = lvid.paused ? ICON.play : ICON.pause;
+  lplay.setAttribute('aria-label', lvid.paused ? '播放' : '暂停');
+  if (!lseeking) lseek.value = isFinite(d) && d > 0 ? Math.round(lvid.currentTime / d * 1000) : 0;
+  ltime.textContent = `${mmss(lvid.currentTime)} / ${mmss(d)}`;
+}
+const lloop = () => { lpaint(); ltick(); lraf = lvid.paused ? 0 : requestAnimationFrame(lloop); };
+
+function ldraw() {
+  if (!lit.some(i => i.id === lcur)) lcur = lit[0]?.id ?? null;
+  const it = lget();
+  lview.classList.toggle('empty', !it);
+  lname.textContent = it ? it.name : '还没有图片或视频';
+  lkv.innerHTML = !it ? '' : it.st === 'load' ? kv('状态', '读取中') : it.st === 'err' ? kv('状态', it.video ? '浏览器无法播放这个视频' : '无法读取这张图片')
+    : it.video ? kv('时长', mmss(it.dur)) + kv('分辨率', `${it.w} × ${it.h}`) + kv('导出', 'MP4，保留声音')
+    : kv('尺寸', `${it.w} × ${it.h}`) + kv('导出', (lisJpg(it) ? 'JPG' : 'PNG') + '，原尺寸');
+  const f = document.activeElement?.dataset?.l;
+  lstrip.innerHTML = lit.map(i => `<div class="th ${i.st}${i.id === lcur ? ' on' : ''}"><button class="sel" type="button" data-l="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)}"${i.id === lcur ? ' aria-current="true"' : ''}>${i.th ? `<img src="${i.th}" alt="">` : ''}${i.st === 'load' ? '<span>读取中</span>' : i.st === 'err' ? '<span>无法读取</span>' : i.video ? `<em>${mmss(i.dur)}</em>` : ''}<b data-p="${i.id}"></b></button><button class="x" type="button" data-lx="${i.id}" aria-label="移除 ${esc(i.name)}">×</button></div>`).join('') + '<button class="addt" type="button" id="laddt">＋ 添加</button>';
+  if (f) lstrip.querySelector(`[data-l="${f}"]`)?.focus();
+  const nv = lit.filter(i => i.video).length, ni = lit.length - nv;
+  $('#lcount').textContent = !lit.length ? '' : !nv ? `共 ${ni} 张图片` : !ni ? `共 ${nv} 个视频` : `共 ${ni} 张图片，${nv} 个视频`;
+  $('#lclear').hidden = !lit.length;
+  lsync();
+}
+function lsync() {
+  const it = lget(), ok = lit.filter(i => i.st === 'ok').length, off = dl === null;
+  lone.disabled = lbusy || off || !(it && it.st === 'ok');
+  lone.textContent = !it || it.st !== 'ok' ? '导出' : it.video ? '导出 MP4' : lisJpg(it) ? '导出 JPG' : '导出 PNG';
+  lall.hidden = ok < 2;
+  lall.disabled = lbusy || off;
+  if (!lbusy) lall.textContent = `全部导出 ZIP（${ok} 个）`;
+  lstop.hidden = !lbusy;
+  lctl.hidden = !(it && it.video && it.st === 'ok');
+}
+function ladd(files) {
+  const list = [...files].filter(f => isVideo(f) || isImg(f));
+  if (!list.length) { lmsg.textContent = '没有找到图片或视频文件'; return; }
+  const fresh = list.map(f => ({ id: ++uid, file: f, name: f.name || '粘贴的图片.png', video: isVideo(f), st: 'load' }));
+  lit.push(...fresh);
+  lcur = fresh[0].id;
+  fresh.forEach(it => { lq = lq.then(() => lload(it)); });
+  lshow();
+  lmsg.textContent = `已添加 ${fresh.length} 个`;
+}
+function lforget(it) {
+  if (it.th) URL.revokeObjectURL(it.th);
+  if (lvid.dataset.id === String(it.id)) { lvid.pause(); URL.revokeObjectURL(lvid.src); lvid.removeAttribute('src'); lvid.load(); delete lvid.dataset.id; }
+  if (lprevId === it.id) { lprev = null; lprevId = 0; }
+}
+function lremove(id) {
+  const i = lit.findIndex(x => x.id === id);
+  if (i < 0 || lbusy) return;
+  const [it] = lit.splice(i, 1);
+  lforget(it);
+  if (lcur === id) lcur = (lit[i] || lit[i - 1])?.id ?? null;
+  lmsg.textContent = `已移除 ${it.name}`;
+  lshow();
+}
+
+/* Export. Images: decode at full size, run through the LUT in tiles of up to 4096 px, encode JPG 95% or PNG. */
+async function lrender(it, o) {
+  const G = ugl();
+  if (!G) throw new Error('浏览器无法启用 WebGL2');
+  const src = await decode(it.file, 'default'), [w, h] = dims(src);
+  if (w > MAXSIDE || h > MAXSIDE || w * h > MAXPX) { src.close?.(); throw new Error('图片太大，超出浏览器画布上限'); }
+  const out = document.createElement('canvas'), tc = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const x = out.getContext('2d'), tx = tc.getContext('2d'), T = Math.min(4096, G.max), gs = grainCell(w, h);
+  try {
+    if (!x) throw new Error('浏览器无法创建这么大的画布');
+    for (let y0 = 0; y0 < h; y0 += T) for (let x0 = 0; x0 < w; x0 += T) {
+      const tw = Math.min(T, w - x0), th = Math.min(T, h - y0);
+      tc.width = tw; tc.height = th;
+      tx.drawImage(src, x0, y0, tw, th, 0, 0, tw, th);
+      G.draw(tc, tw, th, { ...o, gs, seed: 7, x: x0, y: y0 });
+      x.drawImage(G.cv, x0, y0);
+    }
+  } finally { src.close?.(); tc.width = tc.height = 0; }
+  const b = await new Promise(r => out.toBlob(r, lisJpg(it) ? 'image/jpeg' : 'image/png', 0.95));
+  out.width = out.height = 0;
+  if (!b) throw new Error('浏览器无法生成这么大的图片');
+  return b;
+}
+/* Videos: every frame decoded, graded on the GPU and re-encoded as H.264 (about 16-25 Mbps at 1080p,
+   measured to keep re-encoding loss near 1 level), same size and timing; the sound is copied untouched. */
+const mbLoad = () => MB ??= import('./lib/mediabunny.min.js').catch(() => { MB = null; throw new Error('视频处理组件没能加载，请检查网络后重试'); });
+const DROP = { undecodable_source_codec: '浏览器解不开这个视频的编码（常见于 iPhone 拍的 H.265 / HEVC 视频），可以先转成 H.264 的 MP4 再试', unknown_source_codec: '无法识别这个视频的编码', no_encodable_target_codec: '这个浏览器不能编码 MP4 视频，请用最新版 Chrome 或 Edge' };
+async function lvideo(it, o, tick) {
+  if (!('VideoEncoder' in window) || !('VideoDecoder' in window)) throw new Error('这个浏览器不支持在网页里处理视频，请用最新版 Chrome 或 Edge');
+  const M = await mbLoad();
+  const input = new M.Input({ formats: [M.MP4, M.QTFF, M.WEBM, M.MATROSKA], source: new M.BlobSource(it.file) });
+  const output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
+  const cv = document.createElement('canvas'), G = mkGL(cv, false);
+  if (!G) throw new Error('浏览器无法启用 WebGL2');
+  try {
+    const vt = await input.getPrimaryVideoTrack();
+    if (!vt) throw new Error('这个文件里没有视频画面');
+    const avc = await M.canEncodeVideo('avc', { width: await vt.getDisplayWidth(), height: await vt.getDisplayHeight() }).catch(() => false);
+    let n = 0;
+    const conv = await M.Conversion.init({
+      input, output, showWarnings: false,
+      video: {
+        codec: avc ? 'avc' : undefined, quality: new M.Quality({ quality: 1.3, preferBitrate: true }), forceTranscode: true,
+        process: s => {
+          const w = s.displayWidth, h = s.displayHeight, f = s.toCanvasImageSource(), q = { ...o, gs: grainCell(w, h), seed: ++n }, y = G.yuv(f, w, h, q);
+          if (!y) { G.draw(f, w, h, q); return cv; }
+          return new VideoFrame(y.buf, { format: 'I420', codedWidth: w, codedHeight: h, layout: y.layout, timestamp: s.microsecondTimestamp, duration: s.microsecondDuration || undefined, colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false } });
+        }
+      }
+    });
+    const vd = conv.discardedTracks.find(d => d.track.isVideoTrack());
+    if (!conv.isValid || vd) throw new Error(DROP[vd?.reason] || '这个视频无法转换');
+    it.mute = conv.discardedTracks.some(d => d.track.isAudioTrack());
+    ljob = conv;
+    if (lcancel) await conv.cancel();
+    conv.onProgress = p => tick(p);
+    await conv.execute();
+    return new Blob([output.target.buffer], { type: 'video/mp4' });
+  } finally { ljob = null; G.lose(); }
+}
+async function lexport(list) {
+  list = list.filter(i => i && i.st === 'ok');
+  if (lbusy || !list.length) return;
+  lbusy = true; lcancel = false; lsync();
+  const o = lset(), z = list.length > 1 ? zipper() : null, used = new Set(), bad = [];
+  let done = 0, mute = 0;
+  try {
+    for (let i = 0; i < list.length && !lcancel; i++) {
+      const it = list[i], pre = z ? `第 ${i + 1} / ${list.length} 个，` : '', pb = () => lstrip.querySelector(`[data-p="${it.id}"]`);
+      const tick = p => {
+        lbar.style.width = ((i + p) / list.length * 100) + '%';
+        const t = Math.floor(p * 100) + '%';
+        lmsg.textContent = `${pre}正在处理 ${it.name}${it.video ? '　' + t : ''}`;
+        if (z) lall.textContent = `正在处理 ${i + 1} / ${list.length}`;
+        const b = pb(); if (b) b.textContent = it.video ? t : '…';
+      };
+      tick(0);
+      try {
+        const k = o.amt + '|' + o.gr;
+        let b = it.out?.key === k ? it.out.blob : null;
+        if (!b) { b = it.video ? await lvideo(it, o, tick) : await lrender(it, o); if (it.video) it.out = { key: k, blob: b }; }
+        if (lcancel) break;
+        if (it.video && it.mute) mute++;
+        let n = lout(it), c = 2;
+        while (used.has(n)) n = lout(it).replace(/(\.\w+)$/, `(${c++})$1`);
+        used.add(n);
+        if (z) await z.add(n, b); else await save(n, b);
+        done++;
+      } catch (e) {
+        if (lcancel || e?.name === 'ConversionCanceledError') break;
+        bad.push(`${it.name}（${e?.code ? why(e) : e?.message || e}）`);
+      } finally { const b = pb(); if (b) b.textContent = ''; }
+    }
+    if (!lcancel && z && done) { lall.textContent = '正在打包…'; lmsg.textContent = '正在打包…'; await save(`70s复古_${done}个.zip`, z.end()); }
+    lmsg.textContent = lcancel ? '已取消' : [done ? (z ? `已导出 ${done} 个，打包为 ZIP` : `已导出 ${lout(list[0])}`) : '', bad.length ? `${bad.length} 个没能处理：${bad.join('；')}` : '', mute ? `有 ${mute} 个视频的声音没能保留` : ''].filter(Boolean).join('。');
+  } catch (e) { lmsg.textContent = lcancel ? '已取消' : why(e); }
+  lbar.style.width = done && !lcancel ? '100%' : '0';
+  lbusy = false; lcancel = false; lsync();
+}
+function lcube() {
+  let s = 'TITLE "70s Vintage Print"\n# 33-point 3D LUT, sRGB / Rec.709 in and out. Colour only, no grain.\nLUT_3D_SIZE 33\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n';
+  for (let i = 0; i < LUT.length; i += 4) s += `${LUT[i].toFixed(6)} ${LUT[i + 1].toFixed(6)} ${LUT[i + 2].toFixed(6)}\n`;
+  return new Blob([s], { type: 'text/plain' });
+}
+
 function show(n) {
   tab = n;
-  rsec.hidden = n !== 'red'; vsec.hidden = n !== 'video';
-  $('#tab-red').setAttribute('aria-selected', n === 'red'); $('#tab-video').setAttribute('aria-selected', n === 'video');
-  $('#add').textContent = n === 'red' ? '添加图片' : '选择视频';
-  try { history.replaceState(null, '', n === 'video' ? '#video' : location.pathname + location.search); } catch (e) {}
+  rsec.hidden = n !== 'red'; vsec.hidden = n !== 'video'; lsec.hidden = n !== 'lut';
+  $('#tab-red').setAttribute('aria-selected', n === 'red'); $('#tab-video').setAttribute('aria-selected', n === 'video'); $('#tab-lut').setAttribute('aria-selected', n === 'lut');
+  $('#add').textContent = n === 'red' ? '添加图片' : n === 'video' ? '选择视频' : '添加图片或视频';
+  try { history.replaceState(null, '', n === 'video' ? '#video' : n === 'lut' ? '#70s' : location.pathname + location.search); } catch (e) {}
+  if (n !== 'lut') lvid.pause();
   if (V?.state === 'scan' && !held() && RVFC) vid.play().catch(() => {});
 }
 
 $('#tab-red').addEventListener('click', () => show('red'));
 $('#tab-video').addEventListener('click', () => show('video'));
+$('#tab-lut').addEventListener('click', () => { show('lut'); lpaint(); });
+try { const s = JSON.parse(localStorage.getItem('red219.lut')); if (Array.isArray(s)) { lamt.value = s[0]; lgr.value = s[1]; } } catch (e) {}
+const lsl = () => { $('#lamtv').textContent = lamt.value + '%'; $('#lgrv').textContent = lgr.value; };
+lsl();
+for (const r of [lamt, lgr]) {
+  r.addEventListener('input', () => { lsl(); lpaint(); });
+  r.addEventListener('change', () => { try { localStorage.setItem('red219.lut', JSON.stringify([lamt.value, lgr.value])); } catch (e) {} lretint(); });
+}
+const orig = v => { if (lorig === v) return; lorig = v; ltag.hidden = !v; lpaint(); };
+lcv.addEventListener('pointerdown', e => { if (e.button === 0) orig(true); });
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) lcv.addEventListener(t, () => orig(false));
+lcv.addEventListener('contextmenu', e => e.preventDefault());
+lview.addEventListener('click', () => { if (!lit.length) lpick.click(); });
+lvid.addEventListener('play', () => { if (!lraf) lraf = requestAnimationFrame(lloop); ltick(); });
+lvid.addEventListener('pause', ltick);
+lvid.addEventListener('seeked', () => { lpaint(); ltick(); });
+lplay.addEventListener('click', () => { if (lvid.paused) { if (lvid.ended) lvid.currentTime = 0; lvid.play().catch(() => {}); } else lvid.pause(); });
+lseek.addEventListener('input', () => { lseeking = true; const d = lvid.duration; if (isFinite(d)) lvid.currentTime = lseek.value / 1000 * d; });
+lseek.addEventListener('change', () => { lseeking = false; });
+lpick.addEventListener('change', () => { if (lpick.files.length) ladd(lpick.files); lpick.value = ''; });
+lstrip.addEventListener('click', e => {
+  const x = e.target.closest('[data-lx]'), s = e.target.closest('[data-l]');
+  if (x) return lremove(+x.dataset.lx);
+  if (s) { lcur = +s.dataset.l; lshow(); }
+  if (e.target.closest('#laddt')) lpick.click();
+});
+lone.addEventListener('click', () => lexport([lget()]));
+lall.addEventListener('click', () => lexport(lit));
+lstop.addEventListener('click', () => { if (!lbusy) return; lcancel = true; ljob?.cancel(); lmsg.textContent = '正在取消…'; });
+$('#lclear').addEventListener('click', () => { if (lbusy || !lit.length) return; lit.forEach(lforget); lit = []; lmsg.textContent = '已清空'; lshow(); });
+$('#lcube').addEventListener('click', async () => {
+  try { await save('70s复古.cube', lcube()); lmsg.textContent = '已下载 70s复古.cube。在剪映、PR、达芬奇里作为 LUT 导入即可，只含调色，不含颗粒。'; }
+  catch (e) { lmsg.textContent = why(e); }
+});
 vpick.addEventListener('change', () => { const f = [...vpick.files].find(isVideo); if (f) loadVideo(f); vpick.value = ''; });
 player.addEventListener('click', () => { if (!V) vpick.click(); });
 $('#vnew').addEventListener('click', () => vpick.click());
@@ -843,7 +1346,7 @@ if ('IntersectionObserver' in window) {
   io.observe(player);
 }
 
-$('#add').addEventListener('click', () => (tab === 'red' ? pick : vpick).click());
+$('#add').addEventListener('click', () => (tab === 'red' ? pick : tab === 'video' ? vpick : lpick).click());
 pick.addEventListener('change', () => { if (pick.files.length) add(pick.files); pick.value = ''; });
 stage.addEventListener('click', () => { if (!items.length) pick.click(); });
 one.addEventListener('click', exportOne);
@@ -862,6 +1365,11 @@ strip.addEventListener('click', e => {
 });
 addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (d && tab === 'lut' && lit.length && !e.target.matches('input,textarea,video')) {
+    const i = lit.findIndex(x => x.id === lcur), n = lit[Math.max(0, Math.min(lit.length - 1, i + d))];
+    if (n && n.id !== lcur) { e.preventDefault(); lcur = n.id; lshow(); lstrip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    return;
+  }
   if (!d || tab !== 'red' || !items.length || e.target.matches('input,textarea,video')) return;
   const i = items.findIndex(x => x.id === cur), n = items[Math.max(0, Math.min(items.length - 1, i + d))];
   if (n && n.id !== cur) { e.preventDefault(); cur = n.id; draw(); strip.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
@@ -874,16 +1382,23 @@ addEventListener('drop', e => {
   if (!hasFiles(e)) return;
   e.preventDefault(); drag = 0; document.body.classList.remove('drag'); hint();
   const fs = [...e.dataTransfer.files], v = fs.find(isVideo), im = fs.filter(f => !isVideo(f));
+  if (tab === 'lut') { ladd(fs); return; }
   if (im.length) { show('red'); add(im); }
   if (v) loadVideo(v);
 });
-addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].filter(x => !isVideo(x)); if (f.length) { show('red'); add(f); } });
+addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].filter(x => !isVideo(x));
+  if (!f.length) return;
+  if (tab === 'lut') ladd(f); else { show('red'); add(f); }
+});
 
 draw();
 sample();
 vsync();
+ldraw();
 if (location.hash === '#video') show('video');
-getDL().then(n => { dl = n; if (n === null) say('当前视图无法保存文件，请在浏览器中直接打开本页。'); sync(); vsync(); });
+else if (location.hash === '#70s') show('lut');
+getDL().then(n => { dl = n; if (n === null) say('当前视图无法保存文件，请在浏览器中直接打开本页。'); sync(); vsync(); lsync(); });
 }
 </script>
 </body>
