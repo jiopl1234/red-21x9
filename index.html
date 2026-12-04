@@ -5,136 +5,170 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>21:9 红底</title>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sc-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-/* VOICE   work tool, hushed and exact: a framer's bench, not a dashboard
-   IDEA    a gallery mount: the photo set into a red 21:9 passe-partout, a museum wall label beneath it
-   PICTURE the red 21:9 stage at full content width, the current image mounted in it at true proportions
-   COLOUR  white / #0b0b0b ground, near-black ink, one grey; #FF0000 lives only inside the mount
-   TYPE    Inter 400-600 with the system CJK face; sizes 40 / 17 / 15 / 13
-   LAYOUT  title row with Add at right; stage; label left, export right; batch strip below. Phone: same order, stacked */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0b0b);--ink:light-dark(#111,#ededed);--mute:light-dark(#737373,#8f8f8f);--line:light-dark(#e4e4e4,#2a2a2a);--red:#ff0000}
+@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif.woff2) format("woff2")}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-italic.woff2) format("woff2")}
+@font-face{font-family:"SC Sans";font-style:normal;font-weight:300 600;font-display:swap;src:url(fonts/sc-sans.woff2) format("woff2")}
+@font-face{font-family:"SC Serif";font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/sc-serif.woff2) format("woff2")}
+/* VOICE   a quiet darkroom bench: exact, unhurried, no instructions on the wall
+   IDEA    a gallery catalogue page: numbered works in the masthead, the current piece titled in a serif, a museum label beside it
+   COLOUR  warm paper / #0c0c0b ground, near-black ink, one warm grey, hairlines; #FF0000 only inside the red mount
+   TYPE    Instrument Serif for English display, Noto Serif SC for Chinese titles, Inter + Noto Sans SC for everything else
+   LAYOUT  masthead (mark, numbered tabs) / title row with Add / workspace / hairline footer. Phone: same order, stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#0c0c0b);--ink:light-dark(#151515,#ecebe6);--mute:light-dark(#87847c,#8e8b84);--line:light-dark(#dcd9d1,#2a2926);--soft:light-dark(#ebe9e3,#161615);--red:#ff0000;
+--sans:Inter,"SC Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;--serif:"Instrument Serif","SC Serif","Songti SC",serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 56px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;margin-bottom:clamp(20px,3vw,32px)}
-h1{font-size:clamp(32px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:600;margin:0 0 12px}
-.lede{margin:0;color:var(--mute);font-size:15px;max-width:40em;text-wrap:pretty}
-button{font:inherit;font-size:15px;color:inherit;background:none;border:1px solid var(--line);height:44px;padding:0 22px;border-radius:2px;cursor:pointer;white-space:nowrap;transition:border-color .2s,opacity .2s}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(4vw,18px)}
+.top{display:flex;align-items:stretch;justify-content:space-between;gap:12px 40px;height:72px;border-bottom:1px solid var(--line)}
+.mark{align-self:center;font:400 28px/1 var(--serif);letter-spacing:.04em;color:inherit;text-decoration:none}
+.mark i{font-style:italic;color:var(--mute);padding:0 .04em}
+.tabs{display:flex;gap:clamp(20px,3.4vw,44px)}
+.tab{position:relative;display:block;height:100%;padding:0;border:0;border-radius:0;color:var(--mute);font-size:14px;line-height:71px;letter-spacing:.02em}
+.tab i{margin-right:8px;font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.tab span{margin-left:8px;font:italic 400 16px/1 var(--serif);letter-spacing:0}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink)}
+.tab[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--ink)}
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px;padding:clamp(36px,6vw,72px) 0 clamp(24px,3.4vw,40px)}
+h1{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;font-weight:400}
+h1 .en{font:400 clamp(48px,7.4vw,96px)/.92 var(--serif);letter-spacing:-.015em}
+h1 .zh{font:500 clamp(17px,1.8vw,21px)/1.2 "SC Serif",var(--serif);letter-spacing:.08em}
+.spec{margin:16px 0 0;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+button{font:inherit;font-size:14px;letter-spacing:.02em;color:inherit;background:none;border:1px solid var(--line);height:44px;padding:0 24px;border-radius:0;cursor:pointer;white-space:nowrap;transition:border-color .2s,opacity .2s,background-color .2s,color .2s}
 button:hover{border-color:var(--ink)}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
 button:disabled{opacity:.3;cursor:default;border-color:var(--line)}
 .pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
-.pri:hover{opacity:.82}
+.pri:hover{opacity:.84}
 .pri:disabled{border-color:var(--ink)}
-.link{border:0;padding:0 6px;height:32px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+#add{border-color:var(--ink)}
+#add:hover{background:var(--ink);color:var(--bg)}
+.link{border:0;padding:0 4px;height:32px;color:var(--mute);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .link:hover{color:var(--ink)}
+em{font-style:normal}
 .stage{position:relative;aspect-ratio:21/9;background:var(--red);overflow:hidden;user-select:none}
 #mount{position:absolute;inset:0}
-#mount img{position:absolute;display:block;max-width:none;animation:in .5s ease both}
+#mount img{position:absolute;display:block;max-width:none;animation:in .6s ease both}
 @keyframes in{from{opacity:0}}
-.hint{position:absolute;inset:0;display:none;place-items:center;padding:16px;color:#fff;font-size:17px;font-weight:500;text-align:center}
+.hint{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:8px;padding:16px;color:#fff;font-size:16px;letter-spacing:.04em;text-align:center}
+.hint small,.vdrop small{font:italic 400 18px/1.2 var(--serif);letter-spacing:0;opacity:.75}
 .hint.show{display:grid}
 .stage.empty{cursor:pointer}
 .drag .stage .hint{background:rgb(0 0 0 / .16)}
-.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 40px;align-items:start;padding-top:22px}
-.name{font-size:17px;font-weight:500;margin:0 0 14px;overflow-wrap:anywhere}
-.sub{margin:-8px 0 14px;font-size:14px;color:var(--mute)}
-.kv{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0}
-.kv div{display:grid;gap:1px}
-.kv dt{font-size:13px;color:var(--mute)}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 40px;align-items:start;padding-top:26px}
+.name{font-size:16px;font-weight:500;margin:0 0 16px;overflow-wrap:anywhere}
+.kv{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0}
+.kv div{display:grid;gap:3px}
+.kv dt,.sens b{font-size:12px;font-weight:400;color:var(--mute);letter-spacing:.04em}
+.kv dt em,.sens b em{margin-left:7px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
 .kv dd{margin:0;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
-.msg{grid-column:1/-1;min-height:32px;margin:16px 0 0;font-size:14px;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.msg{grid-column:1/-1;min-height:32px;margin:16px 0 0;font-size:13px;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.04em;color:var(--mute)}
 .strip{display:flex;gap:14px;overflow-x:auto;padding:14px 14px 14px 2px;margin-left:-2px;scroll-snap-type:x proximity}
 .th{position:relative;flex:none;width:168px;scroll-snap-align:start}
 .sel{display:block;position:relative;width:100%;height:auto;aspect-ratio:21/9;padding:0;border:0;border-radius:0;background:var(--red);overflow:hidden}
 .sel img{position:absolute;display:block;max-width:none}
-.sel span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px}
+.sel span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px}
 .th.load .sel{opacity:.45}
 .th.err .sel{background:var(--line)}
 .th.err .sel span{color:var(--mute)}
 .th.on .sel{outline:1px solid var(--ink);outline-offset:4px}
-.x{position:absolute;top:-11px;right:-11px;width:26px;height:26px;padding:0;border-radius:50%;background:var(--bg);font-size:15px;line-height:1;display:grid;place-items:center;opacity:0}
-.x::after{content:"";position:absolute;inset:-9px}
+.x{position:absolute;top:-11px;right:-11px;width:24px;height:24px;padding:0;border-radius:50%;border-color:var(--ink);background:var(--bg);font-size:14px;line-height:1;display:grid;place-items:center;opacity:0}
+.x::after{content:"";position:absolute;inset:-10px}
 .th:hover .x,.th.on .x,.x:focus-visible{opacity:1}
-.addt{flex:none;width:168px;height:auto;aspect-ratio:21/9;border-style:dashed;color:var(--mute);font-size:14px}
+.addt{flex:none;width:168px;height:auto;aspect-ratio:21/9;border-style:dashed;color:var(--mute);font-size:13px}
 @media(hover:none){.x{opacity:1}}
-.tabs{display:flex;gap:32px;border-bottom:1px solid var(--line);margin-bottom:clamp(20px,3vw,28px)}
-.tab{position:relative;border:0;border-radius:0;padding:0;height:46px;color:var(--mute);font-size:15px}
-.tab:hover{color:var(--ink)}
-.tab[aria-selected=true]{color:var(--ink);font-weight:500}
-.tab[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
-.vtop{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px 40px;align-items:start}
-.player{position:relative;height:clamp(240px,52vh,540px);background:#0e0e0e;display:grid;place-items:center;overflow:hidden}
+.vtop{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px 48px;align-items:start}
+.player{position:relative;height:clamp(260px,54vh,560px);background:#0f0f0e;display:grid;place-items:center;overflow:hidden}
 .player video{display:block;max-width:100%;max-height:100%}
-.player.empty{background:none;border:1px dashed var(--line);cursor:pointer}
+.player.empty{background:var(--soft);cursor:pointer}
 .player.empty video{display:none}
-.vdrop{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:6px;padding:16px;text-align:center;color:var(--mute);font-size:17px}
-.vdrop small{font-size:14px}
+.vdrop{position:absolute;inset:0;display:none;place-items:center;align-content:center;gap:8px;padding:16px;text-align:center;color:var(--ink);font-size:15px;letter-spacing:.04em}
+.vdrop small{color:var(--mute);opacity:1}
 .player.empty .vdrop{display:grid}
 .drag .player .vdrop{display:grid;background:rgb(0 0 0 / .6);color:#fff}
-.prog{height:2px;background:var(--line)}
+.drag .player .vdrop small{color:#fff}
+.prog{height:1px;background:var(--line)}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s linear}
-.vstat{margin:18px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
-.sens{display:grid;margin-top:20px;font-size:14px;color:var(--mute)}
-.sens span{display:flex;justify-content:space-between}
-.sens output{color:var(--ink);font-variant-numeric:tabular-nums}
-.sens small{font-size:13px}
-input[type=range]{width:100%;height:40px;margin:0;accent-color:var(--ink);background:none;cursor:pointer}
+.vstat{margin:18px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
+.sens{display:grid;margin-top:22px}
+.sens span{display:flex;justify-content:space-between;align-items:baseline}
+.sens output{font-size:13px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer;color:var(--ink)}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:color-mix(in srgb,currentColor 40%,transparent)}
+input[type=range]::-moz-range-track{height:1px;background:color-mix(in srgb,currentColor 40%,transparent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-6px;border:0;border-radius:50%;background:currentColor}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:currentColor}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--bg),0 0 0 4px currentColor}
 input[type=range]:disabled{opacity:.35;cursor:default}
-.vacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.fhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.vacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.fhead{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:32px;padding-top:18px;border-top:1px solid var(--line)}
 .fhead .grow{flex:1}
-.fcount{font-size:15px;font-variant-numeric:tabular-nums;margin-right:4px}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--fw,200px),1fr));gap:20px 14px;margin-top:18px}
-.fc{display:grid;gap:4px;align-content:start}
-.fimg{position:relative;display:block;width:100%;height:auto;padding:0;border:0;border-radius:0;background:var(--line);overflow:hidden}
+.fcount{font-size:14px;font-variant-numeric:tabular-nums;margin-right:4px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--fw,200px),1fr));gap:22px 14px;margin-top:18px}
+.fc{display:grid;gap:6px;align-content:start}
+.fimg{position:relative;display:block;width:100%;height:auto;padding:0;border:0;border-radius:0;background:var(--soft);overflow:hidden}
 .fimg img{display:block;width:100%;height:auto;transition:opacity .2s}
 .fc:not(.on) .fimg img{opacity:.28}
-.ck{position:absolute;top:8px;left:8px;width:20px;height:20px;border:1.5px solid #fff;background:rgb(0 0 0 / .25)}
+.ck{position:absolute;top:8px;left:8px;width:18px;height:18px;border:1px solid #fff;background:rgb(0 0 0 / .25)}
 .on .ck{background:var(--ink);border-color:var(--ink)}
-.on .ck::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.fmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
-.ft{height:30px;padding:0 2px;border:0;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.on .ck::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.fmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.ft{height:28px;padding:0 2px;border:0;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .ft:hover{color:var(--ink)}
-.fempty{grid-column:1/-1;margin:0;color:var(--mute);font-size:15px}
+.fempty{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
 #vmsg{margin-top:12px}
 #vmsg:empty{display:none}
 .lview canvas{position:absolute;inset:0;margin:auto;display:block;max-width:100%;max-height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .player.empty canvas{display:none}
 .lsrc{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
-.ltag{position:absolute;top:12px;left:12px;padding:2px 9px;background:rgb(0 0 0 / .6);color:#fff;font-size:13px;pointer-events:none}
-.lctl{display:flex;align-items:center;gap:12px;height:44px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.lctl button{width:44px;height:36px;padding:0;border:0;display:grid;place-items:center;color:var(--ink)}
-.lctl svg{width:14px;height:14px;fill:currentColor}
+.ltag{position:absolute;top:14px;left:14px;padding:3px 10px;background:rgb(0 0 0 / .6);color:#fff;font-size:12px;letter-spacing:.06em;pointer-events:none}
+.ltag em{margin-left:6px;font:italic 400 14px/1 var(--serif);letter-spacing:0}
+.lctl{display:flex;align-items:center;gap:12px;height:44px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.lctl button{width:40px;height:36px;padding:0;border:0;display:grid;place-items:center;color:var(--ink)}
+.lctl svg{width:12px;height:12px;fill:currentColor}
 .lctl input{flex:1}
-.lnote{margin:2px 0 0;font-size:13px;color:var(--mute)}
-#lcube{display:block;height:auto;min-height:32px;margin-top:6px;padding:5px 0;white-space:normal;text-align:left;line-height:1.5}
+.lnote{margin:4px 0 0;font-size:12px;color:var(--mute);letter-spacing:.04em}
+#lcube{display:block;height:auto;min-height:32px;margin-top:8px;padding:5px 0;white-space:normal;text-align:left;line-height:1.5;font-size:13px}
 #lsec .msg{margin-top:12px}
 #lsec .msg:empty{display:none}
 .lstrip .th,.lstrip .addt{width:132px}
 .lstrip .sel,.lstrip .addt{aspect-ratio:4/3}
-.lstrip .sel{background:var(--line)}
+.lstrip .sel{background:var(--soft)}
 .lstrip .sel img{position:static;width:100%;height:100%;object-fit:cover}
 .lstrip .sel span{color:var(--mute)}
-.lstrip .sel em{position:absolute;left:6px;bottom:5px;padding:0 5px;background:rgb(0 0 0 / .55);color:#fff;font-size:12px;font-style:normal;font-variant-numeric:tabular-nums}
-.lstrip .sel b{position:absolute;inset:0;display:grid;place-items:center;background:rgb(0 0 0 / .5);color:#fff;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.lstrip .sel em{position:absolute;left:6px;bottom:5px;padding:0 5px;background:rgb(0 0 0 / .55);color:#fff;font-size:11px;font-variant-numeric:tabular-nums}
+.lstrip .sel b{position:absolute;inset:0;display:grid;place-items:center;background:rgb(0 0 0 / .5);color:#fff;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
 .lstrip .sel b:empty{display:none}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin-top:clamp(48px,7vw,96px);padding:18px 0 28px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.04em;color:var(--mute)}
+.foot em{font:italic 400 15px/1.2 var(--serif);letter-spacing:0}
 @media(max-width:820px){.vtop{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){
+@media(max-width:640px){
+.top{flex-direction:column;align-items:stretch;height:auto;gap:0;border-bottom:0}
+.mark{align-self:flex-start;padding:22px 0 14px;font-size:26px}
+.tabs{justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;height:auto;padding:6px 0 12px;line-height:1.4}
+.tab i,.tab span{margin:0}
+.tab span{font-size:14px}
+.hero{padding-top:30px}
+#add{width:100%}
 .fhead .grow{flex-basis:100%;order:3}
 .fhead>button:not(.link){flex:1 1 auto;order:4}
 .fgrid{grid-template-columns:repeat(auto-fill,minmax(min(var(--fw,200px),150px),1fr))}
 .cap{grid-template-columns:minmax(0,1fr)}
-.acts{justify-content:stretch;margin-top:20px}
+.acts{justify-content:stretch;margin-top:22px}
 .acts button{flex:1 1 auto}
-.kv{gap:10px 28px}
+.kv{gap:12px 30px}
 .th,.addt{width:132px}
 }
 @media(prefers-reduced-motion:reduce){#mount img{animation:none}}
@@ -142,18 +176,21 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 </head>
 <body>
 <div class="wrap">
-<header>
+<header class="top">
+  <a class="mark" href="./" aria-label="21:9">21<i>:</i>9</a>
+  <nav class="tabs" role="tablist" aria-label="工具">
+    <button class="tab" type="button" role="tab" id="tab-red" aria-selected="true" aria-controls="red"><i>01</i>红底<span>Red Mount</span></button>
+    <button class="tab" type="button" role="tab" id="tab-video" aria-selected="false" aria-controls="vsec"><i>02</i>截帧<span>Frame Grab</span></button>
+    <button class="tab" type="button" role="tab" id="tab-lut" aria-selected="false" aria-controls="lsec"><i>03</i>复古<span>Seventies</span></button>
+  </nav>
+</header>
+<div class="hero">
   <div>
-    <h1>21:9 红底</h1>
-    <p class="lede">把任意比例的图片等比放到 21:9 红底上，居中贴边，原图像素一个不动，导出无损 PNG。也可以从视频里按镜头自动截帧，再一键转成红底；或者给图片和视频批量套上 70 年代老照片的颜色。全部在你的浏览器里处理，不会上传。</p>
+    <h1><span class="en" id="ttl-en">Red Mount</span><span class="zh" id="ttl-zh">21:9 红底</span></h1>
+    <p class="spec" id="spec">21:9 · #FF0000 · Lossless PNG</p>
   </div>
   <button id="add" type="button">添加图片</button>
-</header>
-<nav class="tabs" role="tablist">
-  <button class="tab" type="button" role="tab" id="tab-red" aria-selected="true" aria-controls="red">红底</button>
-  <button class="tab" type="button" role="tab" id="tab-video" aria-selected="false" aria-controls="vsec">视频截帧</button>
-  <button class="tab" type="button" role="tab" id="tab-lut" aria-selected="false" aria-controls="lsec">70s 复古</button>
-</nav>
+</div>
 <main>
 <section id="red" role="tabpanel" aria-labelledby="tab-red">
   <div class="stage" id="stage"><div id="mount"></div><div class="hint" id="hint"></div></div>
@@ -175,7 +212,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <p class="name" id="vname">还没有视频</p>
       <dl class="kv" id="vkv"></dl>
       <p class="vstat" id="vstat" aria-live="polite"></p>
-      <label class="sens"><span>灵敏度<output id="sensv">5</output></span><input type="range" id="sens" min="1" max="10" step="1" value="5"><small>漏了镜头就调高，多了就调低，调整后立刻生效。</small></label>
+      <label class="sens"><span><b>灵敏度<em>Sensitivity</em></b><output id="sensv">5</output></span><input type="range" id="sens" min="1" max="10" step="1" value="5"></label>
       <div class="vacts"><button id="vstop" type="button" hidden>停止识别</button><button id="vgrab" type="button">截取当前画面</button><button id="vnew" type="button">换一个视频</button></div>
     </div>
   </div>
@@ -190,25 +227,26 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 <section id="lsec" role="tabpanel" aria-labelledby="tab-lut" hidden>
   <div class="vtop">
     <div>
-      <div class="player lview empty" id="lview"><canvas id="lcv" aria-label="效果预览，按住看原图"></canvas><video class="lsrc" id="lvid" playsinline preload="auto"></video><div class="vdrop" id="ldrop"></div><span class="ltag" id="ltag" hidden>原图</span></div>
+      <div class="player lview empty" id="lview"><canvas id="lcv" aria-label="效果预览，按住看原图"></canvas><video class="lsrc" id="lvid" playsinline preload="auto"></video><div class="vdrop" id="ldrop"></div><span class="ltag" id="ltag" hidden>原图<em>Original</em></span></div>
       <div class="prog"><i id="lbar"></i></div>
       <div class="lctl" id="lctl" hidden><button id="lplay" type="button" aria-label="播放"></button><input type="range" id="lseek" min="0" max="1000" value="0" aria-label="播放进度"><span id="ltime"></span></div>
     </div>
     <div>
       <p class="name" id="lname">还没有图片或视频</p>
       <dl class="kv" id="lkv"></dl>
-      <label class="sens"><span>强度<output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
-      <label class="sens"><span>颗粒<output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
-      <p class="lnote">按住画面可以看原图。</p>
+      <label class="sens"><span><b>强度<em>Intensity</em></b><output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
+      <label class="sens"><span><b>颗粒<em>Grain</em></b><output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
+      <p class="lnote">按住画面对比原图</p>
       <div class="vacts"><button id="lone" class="pri" type="button">导出</button><button id="lall" type="button" hidden>全部导出 ZIP</button><button id="lstop" type="button" hidden>取消</button></div>
       <p class="msg" id="lmsg" aria-live="polite"></p>
-      <button class="link" id="lcube" type="button">下载 .cube 调色文件</button>
+      <button class="link" id="lcube" type="button">下载 .cube LUT</button>
     </div>
   </div>
   <div class="bar"><span id="lcount"></span><button id="lclear" class="link" type="button">清空</button></div>
   <div class="strip lstrip" id="lstrip"></div>
 </section>
 </main>
+<footer class="foot"><span>全部在浏览器本地处理，文件不会上传</span><em>Processed locally, nothing leaves your browser</em></footer>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <input type="file" id="vpick" accept="video/*,.mkv,.mov,.m4v" hidden>
 <input type="file" id="lpick" accept="image/*,video/*,.mkv,.mov,.m4v" multiple hidden>
@@ -425,8 +463,8 @@ function say(t, undo) { msg.innerHTML = esc(t) + (undo ? ' <button class="link" 
 
 function hint() {
   const it = items.find(i => i.id === cur);
-  const t = drag ? '松开即可添加' : !it ? '拖入图片，或点击这里选择（可多选）' : it.st === 'load' ? '读取中…' : it.st === 'err' ? '无法读取这张图片，浏览器可能不支持这种格式' : '';
-  hintEl.textContent = t;
+  const t = drag ? '松开即可添加' : !it ? '拖入或点击添加图片<small>Drop images here</small>' : it.st === 'load' ? '读取中…' : it.st === 'err' ? '无法读取这张图片' : '';
+  hintEl.innerHTML = t;
   hintEl.classList.toggle('show', !!t);
   vhint();
 }
@@ -439,7 +477,7 @@ function sync() {
   if (!busy) all.textContent = `全部导出 ZIP（${ok} 张）`;
 }
 
-const kv = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+const kv = (k, v) => { const [z, e] = k.split('|'); return `<div><dt>${z}${e ? `<em>${e}</em>` : ''}</dt><dd>${esc(v)}</dd></div>`; };
 function draw() {
   if (!items.some(i => i.id === cur)) cur = items[0]?.id ?? null;
   const it = items.find(i => i.id === cur), key = it ? it.id + it.st : '';
@@ -447,10 +485,10 @@ function draw() {
   stage.classList.toggle('empty', !it);
   hint();
   meta.innerHTML = !it
-    ? '<p class="name">还没有图片</p><p class="sub">支持 JPG、PNG、WebP 等格式，可一次选多张，也可以直接粘贴截图。</p>'
-    : `<p class="name">${esc(it.sample ? '示例图片' : it.name)}</p>${it.sample ? '<p class="sub">添加你自己的图片后，示例会自动移除。</p>' : ''}<dl class="kv">${it.st === 'ok'
-      ? kv('原图', `${it.w} × ${it.h}`) + kv('导出', `${it.W} × ${it.H} PNG`) + kv('红边', edge(it)) + kv('色彩', it.color)
-      : kv('状态', it.st === 'load' ? '读取中' : '无法读取')}</dl>`;
+    ? '<p class="name">还没有图片</p>'
+    : `<p class="name">${esc(it.sample ? '示例图片' : it.name)}</p><dl class="kv">${it.st === 'ok'
+      ? kv('原图|Source', `${it.w} × ${it.h}`) + kv('导出|Output', `${it.W} × ${it.H} PNG`) + kv('红边|Margin', edge(it)) + kv('色彩|Colour', it.color)
+      : kv('状态|Status', it.st === 'load' ? '读取中' : '无法读取')}</dl>`;
   const f = document.activeElement?.dataset?.id;
   strip.innerHTML = items.map(i => `<div class="th ${i.st}${i.id === cur ? ' on' : ''}"><button class="sel" type="button" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)}"${i.id === cur ? ' aria-current="true"' : ''}>${i.thumb ? `<img src="${i.thumb}" alt="" style="${place(i)}">` : ''}${i.st === 'err' ? '<span>无法读取</span>' : ''}</button><button class="x" type="button" data-x="${i.id}" aria-label="移除 ${esc(i.name)}">×</button></div>`).join('') + '<button class="addt" type="button" id="addt">＋ 添加</button>';
   if (f) strip.querySelector(`[data-id="${f}"]`)?.focus();
@@ -733,8 +771,8 @@ function vsync() {
   vhint();
 }
 function vhint() {
-  vdrop.innerHTML = drag ? '松开即可添加' : '拖入视频，或点击这里选择<small>支持 MP4（H.264）、WebM、MOV；视频只在你的浏览器里处理</small>';
-  ldrop.innerHTML = drag ? '松开即可添加' : '拖入图片或视频，或点击这里选择<small>可以一次选多个；图片导出原尺寸，视频导出 MP4 并保留声音</small>';
+  vdrop.innerHTML = drag ? '松开即可添加' : '拖入或点击添加视频<small>Drop a video here</small>';
+  ldrop.innerHTML = drag ? '松开即可添加' : '拖入或点击添加图片、视频<small>Drop images or videos here</small>';
 }
 function drawFrames() {
   const fs = frames(), ok = fs.filter(f => !f.ph);
@@ -798,7 +836,7 @@ async function loadVideo(file) {
   if (my !== gen) return;
   if (!ok || !vid.videoWidth) { vstate('error', '无法播放这个视频'); vmsg.textContent = '浏览器解不开这个视频的画面，常见原因是 H.265 / HEVC 编码（比如 iPhone 拍的视频）。可以先转成 H.264 的 MP4 再试。'; return; }
   V.vw = vid.videoWidth; V.vh = vid.videoHeight; V.dur = vid.duration;
-  vkv.innerHTML = kv('时长', isFinite(V.dur) ? clock(V.dur) : '未知') + kv('分辨率', `${V.vw} × ${V.vh}`);
+  vkv.innerHTML = kv('时长|Duration', isFinite(V.dur) ? clock(V.dur) : '未知') + kv('分辨率|Size', `${V.vw} × ${V.vh}`);
   fgrid.style.setProperty('--fw', V.vh > V.vw * 1.2 ? '132px' : V.vw > V.vh * 1.2 ? '210px' : '170px');
   vstate('scan', '正在识别…');
   if (inView) player.scrollIntoView({ block: 'nearest' });
@@ -1092,9 +1130,9 @@ function ldraw() {
   const it = lget();
   lview.classList.toggle('empty', !it);
   lname.textContent = it ? it.name : '还没有图片或视频';
-  lkv.innerHTML = !it ? '' : it.st === 'load' ? kv('状态', '读取中') : it.st === 'err' ? kv('状态', it.video ? '浏览器无法播放这个视频' : '无法读取这张图片')
-    : it.video ? kv('时长', mmss(it.dur)) + kv('分辨率', `${it.w} × ${it.h}`) + kv('导出', 'MP4，保留声音')
-    : kv('尺寸', `${it.w} × ${it.h}`) + kv('导出', (lisJpg(it) ? 'JPG' : 'PNG') + '，原尺寸');
+  lkv.innerHTML = !it ? '' : it.st === 'load' ? kv('状态|Status', '读取中') : it.st === 'err' ? kv('状态|Status', it.video ? '浏览器无法播放这个视频' : '无法读取这张图片')
+    : it.video ? kv('时长|Duration', mmss(it.dur)) + kv('分辨率|Size', `${it.w} × ${it.h}`) + kv('导出|Output', 'MP4，保留声音')
+    : kv('尺寸|Size', `${it.w} × ${it.h}`) + kv('导出|Output', (lisJpg(it) ? 'JPG' : 'PNG') + '，原尺寸');
   const f = document.activeElement?.dataset?.l;
   lstrip.innerHTML = lit.map(i => `<div class="th ${i.st}${i.id === lcur ? ' on' : ''}"><button class="sel" type="button" data-l="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)}"${i.id === lcur ? ' aria-current="true"' : ''}>${i.th ? `<img src="${i.th}" alt="">` : ''}${i.st === 'load' ? '<span>读取中</span>' : i.st === 'err' ? '<span>无法读取</span>' : i.video ? `<em>${mmss(i.dur)}</em>` : ''}<b data-p="${i.id}"></b></button><button class="x" type="button" data-lx="${i.id}" aria-label="移除 ${esc(i.name)}">×</button></div>`).join('') + '<button class="addt" type="button" id="laddt">＋ 添加</button>';
   if (f) lstrip.querySelector(`[data-l="${f}"]`)?.focus();
@@ -1244,11 +1282,17 @@ function lcube() {
   return new Blob([s], { type: 'text/plain' });
 }
 
+const HEAD = {
+  red: ['Red Mount', '21:9 红底', '21:9 · #FF0000 · Lossless PNG', '添加图片'],
+  video: ['Frame Grab', '视频截帧', 'One frame per shot · Full-size PNG', '选择视频'],
+  lut: ['Seventies', '70 年代复古', 'Faded print · Grain · JPG / PNG / MP4', '添加图片或视频']
+};
 function show(n) {
   tab = n;
   rsec.hidden = n !== 'red'; vsec.hidden = n !== 'video'; lsec.hidden = n !== 'lut';
   $('#tab-red').setAttribute('aria-selected', n === 'red'); $('#tab-video').setAttribute('aria-selected', n === 'video'); $('#tab-lut').setAttribute('aria-selected', n === 'lut');
-  $('#add').textContent = n === 'red' ? '添加图片' : n === 'video' ? '选择视频' : '添加图片或视频';
+  const [en, zh, spec, act] = HEAD[n];
+  $('#ttl-en').textContent = en; $('#ttl-zh').textContent = zh; $('#spec').textContent = spec; $('#add').textContent = act;
   try { history.replaceState(null, '', n === 'video' ? '#video' : n === 'lut' ? '#70s' : location.pathname + location.search); } catch (e) {}
   if (n !== 'lut') lvid.pause();
   if (V?.state === 'scan' && !held() && RVFC) vid.play().catch(() => {});
