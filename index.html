@@ -139,11 +139,12 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .lctl input{flex:1}
 .lnote{margin:4px 0 0;font-size:12px;color:var(--mute);letter-spacing:.04em}
 #lcube{display:block;height:auto;min-height:32px;margin-top:8px;padding:5px 0;white-space:normal;text-align:left;line-height:1.5;font-size:13px}
-.looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin-top:22px}
-.looks button{display:grid;gap:3px;align-content:start;height:auto;padding:0;border:0;text-align:left;white-space:normal;color:var(--mute)}
-.looks canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;margin-bottom:7px;background:var(--soft);outline:1px solid transparent;outline-offset:3px;transition:outline-color .2s}
-.looks b{font-size:13px;font-weight:500;letter-spacing:.04em;line-height:1.3}
-.looks em{font:italic 400 14px/1.1 var(--serif)}
+.looks{display:grid;margin-top:22px;border-top:1px solid var(--line)}
+.looks button{display:grid;grid-template-columns:80px 30px 1fr;grid-template-rows:auto auto;column-gap:14px;row-gap:4px;align-content:center;height:auto;padding:10px 0;border:0;border-bottom:1px solid var(--line);text-align:left;white-space:normal;color:var(--mute)}
+.looks canvas{grid-row:1/3;display:block;width:80px;height:60px;background:var(--soft);outline:1px solid transparent;outline-offset:2px;transition:outline-color .2s}
+.looks i{grid-row:1/3;align-self:center;font-style:normal;font-size:11px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.looks b{align-self:end;font-size:13px;font-weight:500;letter-spacing:.04em;line-height:1.3}
+.looks em{align-self:start;font:italic 400 15px/1.1 var(--serif)}
 .looks button:hover,.looks [aria-checked=true]{color:var(--ink)}
 .looks button:hover canvas{outline-color:var(--line)}
 .looks [aria-checked=true] canvas{outline-color:var(--ink)}
@@ -244,10 +245,11 @@ input[type=range]:disabled{opacity:.35;cursor:default}
       <p class="name" id="lname">还没有图片或视频</p>
       <dl class="kv" id="lkv"></dl>
       <div class="looks" id="llooks" role="radiogroup" aria-label="风格">
-        <button type="button" role="radio" data-look="amber"><canvas width="240" height="180"></canvas><b>暖调冲印</b><em>Amber Print</em></button>
-        <button type="button" role="radio" data-look="sun"><canvas width="240" height="180"></canvas><b>阳光灿烂</b><em>Golden Haze</em></button>
-        <button type="button" role="radio" data-look="film"><canvas width="240" height="180"></canvas><b>褪色胶片</b><em>Faded Film</em></button>
-        <button type="button" role="radio" data-look="mono"><canvas width="240" height="180"></canvas><b>黑白照片</b><em>Silver Print</em></button>
+        <button type="button" role="radio" data-look="amber"><canvas width="240" height="180"></canvas><i>01</i><b>暖调冲印</b><em>Amber Print</em></button>
+        <button type="button" role="radio" data-look="sun"><canvas width="240" height="180"></canvas><i>02</i><b>阳光灿烂</b><em>Golden Haze</em></button>
+        <button type="button" role="radio" data-look="neg"><canvas width="240" height="180"></canvas><i>03</i><b>彩色负片</b><em>Colour Negative</em></button>
+        <button type="button" role="radio" data-look="film"><canvas width="240" height="180"></canvas><i>04</i><b>褪色胶片</b><em>Faded Film</em></button>
+        <button type="button" role="radio" data-look="mono"><canvas width="240" height="180"></canvas><i>05</i><b>黑白照片</b><em>Silver Print</em></button>
       </div>
       <label class="sens"><span><b>强度<em>Intensity</em></b><output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
       <label class="sens"><span><b>颗粒<em>Grain</em></b><output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
@@ -882,6 +884,8 @@ async function loadVideo(file) {
      cream whites, grey-beige skies, deep bottle-green foliage, rich reds.
    - 阳光灿烂 Golden Haze: the sun-soaked look of 《阳光灿烂的日子》. Every hue collapses into a hazy
      amber-gold, greens turn olive-khaki, blues fade to warm grey, whites go cream-yellow.
+   - 彩色负片 Colour Negative: a scanned colour negative. Milky lifted blacks, warm cream highlights,
+     greens pushed to yellow-olive, soft contrast, colours otherwise kept natural.
    - 褪色胶片 Faded Film: old colour motion-picture film. Low saturation, olive shadows, mint-green
      highlights and skies, lifted blacks, dimmed whites, low contrast.
    - 黑白照片 Silver Print: a black-and-white print. Grey blacks, soft slightly warm whites, firm mid-tones.
@@ -901,6 +905,9 @@ const LOOKS = {
   sun: { zh: '阳光灿烂', en: 'Golden Haze', tag: 'sun', sat: 0.38, con: 0.25,
     hue: [[-20, 145, 45], [6, 40, 30]], chroma: [[0.25, 45, 35], [-0.5, 250, 55]],
     lo: [16, 14, 8], mid: [144, 114, 79], hi: [255, 222, 170] },
+  neg: { zh: '彩色负片', en: 'Colour Negative', tag: 'neg', sat: 0.72, con: 0.14,
+    hue: [[-28, 145, 50], [10, 30, 25], [-8, 250, 40]], chroma: [[-0.3, 140, 50], [0.1, 50, 30], [-0.3, 250, 50]],
+    lo: [27, 23, 20], mid: [143, 124, 105], hi: [252, 246, 236] },
   film: { zh: '褪色胶片', en: 'Faded Film', tag: 'film', sat: 0.42, con: 0.12,
     hue: [[8, 30, 25], [-15, 145, 45], [-30, 255, 50]], chroma: [[0.25, 35, 30], [-0.2, 250, 50]],
     lo: [22, 27, 12], mid: [124, 128, 106], hi: [208, 234, 220] },
@@ -1366,7 +1373,7 @@ function lcube(k) {
 const HEAD = {
   red: ['Red Mount', '21:9 红底', '21:9 · #FF0000 · Lossless PNG', '添加图片'],
   video: ['Frame Grab', '视频截帧', 'One frame per shot · Full-size PNG', '选择视频'],
-  lut: ['Seventies', '70 年代复古', 'Four looks · Grain · JPG / PNG / MP4', '添加图片或视频']
+  lut: ['Seventies', '70 年代复古', 'Five looks · Grain · JPG / PNG / MP4', '添加图片或视频']
 };
 function show(n) {
   tab = n;
