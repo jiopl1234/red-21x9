@@ -252,6 +252,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
         <button type="button" role="radio" data-look="mono"><canvas width="240" height="180"></canvas><i>05</i><b>黑白照片</b><em>Silver Print</em></button>
       </div>
       <label class="sens"><span><b>强度<em>Intensity</em></b><output id="lamtv">100%</output></span><input type="range" id="lamt" min="0" max="100" step="1" value="100"></label>
+      <label class="sens"><span><b>色调<em>Tint</em></b><output id="lhuev">0</output></span><input type="range" id="lhue" min="-20" max="20" step="1" value="0"></label>
       <label class="sens"><span><b>颗粒<em>Grain</em></b><output id="lgrv">30</output></span><input type="range" id="lgr" min="0" max="100" step="1" value="30"></label>
       <p class="lnote">按住画面对比原图</p>
       <div class="vacts"><button id="lone" class="pri" type="button">导出</button><button id="lall" type="button" hidden>全部导出 ZIP</button><button id="lstop" type="button" hidden>取消</button></div>
@@ -880,8 +881,8 @@ async function loadVideo(file) {
    Three looks, each written as a formula (OKLab hue/chroma moves, or monochrome; a soft contrast; then
    per-channel print curves) and baked into its own 33-point 3D LUT, so the preview, the exports and the
    .cube download all agree.
-   - 暖调冲印 Amber Print: an aged colour print whose cyan dye has faded. Amber cast, warm-brown shadows,
-     cream whites, grey-beige skies, deep bottle-green foliage, rich reds.
+   - 暖调冲印 Amber Print: a deep, clear amber grade matched to a hand-made reference. Near-black
+     shadows, firm contrast, golden-orange highlights, grey-beige skies, deep bottle-green foliage, rich reds.
    - 阳光灿烂 Golden Haze: the sun-soaked look of 《阳光灿烂的日子》. Every hue collapses into a hazy
      amber-gold, greens turn olive-khaki, blues fade to warm grey, whites go cream-yellow.
    - 彩色负片 Colour Negative: a scanned colour negative. Milky lifted blacks, warm cream highlights,
@@ -889,19 +890,20 @@ async function loadVideo(file) {
    - 褪色胶片 Faded Film: old colour motion-picture film. Low saturation, olive shadows, mint-green
      highlights and skies, lifted blacks, dimmed whites, low contrast.
    - 黑白照片 Silver Print: a black-and-white print. Grey blacks, soft slightly warm whites, firm mid-tones.
+   色调 (Tint) turns the warm hues of the finished look towards yellow (+) or red (-); it is part of the LUT.
    Grain is added after the LUT, strongest in the mid-tones (monochrome for the B&W look).
    Images: original size, tiled through WebGL. Videos: decoded and re-encoded with WebCodecs
    (Mediabunny, loaded on first use), sound copied as is. */
 const lsec = $('#lsec'), lview = $('#lview'), lcv = $('#lcv'), lvid = $('#lvid'), ldrop = $('#ldrop'), ltag = $('#ltag');
-const lname = $('#lname'), lkv = $('#lkv'), lamt = $('#lamt'), lgr = $('#lgr'), lmsg = $('#lmsg'), lstrip = $('#lstrip'), lpick = $('#lpick');
+const lname = $('#lname'), lkv = $('#lkv'), lamt = $('#lamt'), lgr = $('#lgr'), lhue = $('#lhue'), lmsg = $('#lmsg'), lstrip = $('#lstrip'), lpick = $('#lpick');
 const lone = $('#lone'), lall = $('#lall'), lstop = $('#lstop'), lbar = $('#lbar'), lctl = $('#lctl'), lplay = $('#lplay'), lseek = $('#lseek'), ltime = $('#ltime');
 const N3 = 33;
 /* print curves: where black, mid-grey and white of each channel land after printing (0-255).
    hue / chroma: [amount, centre hue in degrees, half-width] bumps in OKLab. */
 const LOOKS = {
-  amber: { zh: '暖调冲印', en: 'Amber Print', tag: 'amber', sat: 0.9, con: 0.4,
+  amber: { zh: '暖调冲印', en: 'Amber Print', tag: 'amber', sat: 0.81, con: 0.5,
     hue: [[16, 150, 40], [-25, 255, 45], [14, 330, 35], [-8, 100, 25]], chroma: [[0.12, 40, 35], [0.18, 165, 40], [-0.45, 245, 55], [-0.08, 105, 25]],
-    lo: [30, 18, 14], mid: [162, 118, 88], hi: [247, 236, 212] },
+    lo: [14, 8, 3], mid: [148, 100, 60], hi: [255, 202, 147] },
   sun: { zh: '阳光灿烂', en: 'Golden Haze', tag: 'sun', sat: 0.38, con: 0.25,
     hue: [[-20, 145, 45], [6, 40, 30]], chroma: [[0.25, 45, 35], [-0.5, 250, 55]],
     lo: [16, 14, 8], mid: [144, 114, 79], hi: [255, 222, 170] },
@@ -914,7 +916,7 @@ const LOOKS = {
   mono: { zh: '黑白照片', en: 'Silver Print', tag: 'bw', mono: true, con: 0.45,
     lo: [32, 29, 27], mid: [150, 147, 145], hi: [234, 233, 232] }
 };
-const bake = (() => {
+const [bake, tint] = (() => {
   const M1 = [[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]];
   const M2 = [[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]];
   const I2 = [[1, 0.3963377774, 0.2158037573], [1, -0.1055613458, -0.0638541728], [1, -0.0894841775, -1.2914855480]];
@@ -926,23 +928,28 @@ const bake = (() => {
   const bump = (h, c, w) => { const d = Math.abs(((h - c + 180) % 360 + 360) % 360 - 180); return d < w ? 0.5 + 0.5 * Math.cos(Math.PI * d / w) : 0; };
   const sum = (list, h) => list.reduce((a, [d, c, w]) => a + d * bump(h, c, w), 0);
   const R = Math.PI / 180;
-  return P => {
+  const lch = lin => { const [L, a, b] = mul(M2, mul(M1, lin).map(Math.cbrt)); return [L, Math.hypot(a, b), ((Math.atan2(b, a) / R) % 360 + 360) % 360]; };
+  /* OKLCh back to sRGB; a colour outside the gamut is pulled towards its own grey until it fits */
+  const srgb = (L, C, h) => {
+    const lin = mul(I1, mul(I2, [L, C * Math.cos(h * R), C * Math.sin(h * R)]).map(x => x * x * x));
+    const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], mn = Math.min(...lin), mx = Math.max(...lin);
+    let t = 1;
+    if (mn < 0) t = Math.min(t, y / (y - mn + 1e-9));
+    if (mx > 1) t = Math.min(t, (1 - y) / (mx - y + 1e-9));
+    t = Math.min(1, Math.max(0, t));
+    return lin.map(c => oetf(y + (c - y) * t));
+  };
+  const bake = P => {
     const g = P.mid.map((m, i) => Math.log((m - P.lo[i]) / (P.hi[i] - P.lo[i])) / Math.log(0.5));
     const grade = rgb => {
-      let lin = rgb.map(eotf), s;
+      const lin = rgb.map(eotf);
+      let s;
       if (P.mono) { const y = oetf(0.30 * lin[0] + 0.59 * lin[1] + 0.11 * lin[2]); s = [y, y, y]; }
       else {
-        const [L, a, b] = mul(M2, mul(M1, lin).map(Math.cbrt));
-        let C = Math.hypot(a, b), h = ((Math.atan2(b, a) / R) % 360 + 360) % 360;
+        let [L, C, h] = lch(lin);
         h += sum(P.hue, h);
         C *= P.sat * (1 + sum(P.chroma, h));
-        lin = mul(I1, mul(I2, [L, C * Math.cos(h * R), C * Math.sin(h * R)]).map(x => x * x * x));
-        const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], mn = Math.min(...lin), mx = Math.max(...lin);
-        let t = 1;
-        if (mn < 0) t = Math.min(t, y / (y - mn + 1e-9));
-        if (mx > 1) t = Math.min(t, (1 - y) / (mx - y + 1e-9));
-        t = Math.min(1, Math.max(0, t));
-        s = lin.map(c => oetf(y + (c - y) * t));
+        s = srgb(L, C, h);
       }
       return s.map((v, i) => { const S = v + P.con * (sm(v) - v); return (P.lo[i] + (P.hi[i] - P.lo[i]) * S ** g[i]) / 255; });
     };
@@ -950,8 +957,25 @@ const bake = (() => {
     for (let b = 0, i = 0; b < N3; b++) for (let gg = 0; gg < N3; gg++) for (let r = 0; r < N3; r++, i += 4) { o.set(grade([r, gg, b].map(x => x / (N3 - 1))), i); o[i + 3] = 1; }
     return o;
   };
+  /* 色调: a finished LUT with its warm hues (reds to yellows, full strength on orange) turned by T degrees;
+     + is towards yellow, - towards red. Lightness and chroma stay, greens and blues are left alone. */
+  const tint = (o, T) => {
+    const n = new Float32Array(o.length);
+    for (let i = 0; i < o.length; i += 4) {
+      const [L, C, h] = lch([eotf(o[i]), eotf(o[i + 1]), eotf(o[i + 2])]);
+      n.set(srgb(L, C, h + T * bump(h, 58, 75)), i); n[i + 3] = 1;
+    }
+    return n;
+  };
+  return [bake, tint];
 })();
-const lutOf = k => LOOKS[k].lut ??= bake(LOOKS[k]);
+/* the look's LUT, with the 色调 slider applied (the last tinted one is kept per look; B&W has no tint) */
+const lutOf = (k, T = 0) => {
+  const P = LOOKS[k], base = P.lut ??= bake(P);
+  if (!T || P.mono) return base;
+  if (P.tl?.t !== T) P.tl = { t: T, d: tint(base, T) };
+  return P.tl.d;
+};
 
 const VS = `#version 300 es
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
@@ -1000,15 +1024,20 @@ function mkGL(cv, alpha = true) {
     for (const n of ['S', 'L', 'amt', 'gr', 'gs', 'seed', 'cg', 'off', 'res']) u[n] = gl.getUniformLocation(p, n);
     gl.bindVertexArray(gl.createVertexArray());
     const L3 = {};
-    const lut = k => {
+    const lut = (k, T) => {
       gl.activeTexture(gl.TEXTURE1);
-      if (L3[k]) { gl.bindTexture(gl.TEXTURE_3D, L3[k]); return; }
-      gl.bindTexture(gl.TEXTURE_3D, L3[k] = gl.createTexture());
-      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, N3, N3, N3, 0, gl.RGBA, gl.FLOAT, lutOf(k));
-      for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, q, gl.LINEAR);
-      for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, q, gl.CLAMP_TO_EDGE);
+      let e = L3[k];
+      if (e) gl.bindTexture(gl.TEXTURE_3D, e.x);
+      else {
+        gl.bindTexture(gl.TEXTURE_3D, (e = L3[k] = { x: gl.createTexture(), t: null }).x);
+        for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, q, gl.LINEAR);
+        for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, q, gl.CLAMP_TO_EDGE);
+      }
+      if (e.t === T) return;
+      gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, N3, N3, N3, 0, gl.RGBA, gl.FLOAT, lutOf(k, T));
+      e.t = T;
     };
-    lut('amber');
+    lut('amber', 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
@@ -1018,7 +1047,7 @@ function mkGL(cv, alpha = true) {
     const run = (src, w, h, o) => {
       const k = LOOKS[o.look] ? o.look : 'amber';
       gl.useProgram(p); gl.viewport(0, 0, w, h);
-      lut(k);
+      lut(k, LOOKS[k].mono ? 0 : o.hue || 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
       gl.uniform1f(u.amt, o.amt); gl.uniform1f(u.gr, o.gr); gl.uniform1f(u.gs, o.gs || 1); gl.uniform1f(u.seed, o.seed || 0); gl.uniform1f(u.cg, LOOKS[k].mono ? 0 : 0.35);
@@ -1076,7 +1105,7 @@ const pgl = () => PG === undefined ? (PG = mkGL(lcv)) : PG;
 const ugl = () => UG === undefined ? (UG = mkGL(document.createElement('canvas'))) : UG;
 const lget = () => lit.find(i => i.id === lcur);
 let llook = 'amber';
-const lset = () => ({ amt: lamt.value / 100, gr: lgr.value / 100, look: llook });
+const lset = () => ({ amt: lamt.value / 100, gr: lgr.value / 100, look: llook, hue: +lhue.value });
 const lisJpg = it => /\.(jpe?g|heic|heif)$/i.test(it.name) || /jpeg|hei[cf]/.test(it.file.type);
 const lout = (it, k = llook) => (it.name.replace(/\.[^.]+$/, '') || (it.video ? 'video' : 'image')) + '_' + LOOKS[k].tag + '.' + (it.video ? 'mp4' : lisJpg(it) ? 'jpg' : 'png');
 const mmss = t => { const s = Math.round(isFinite(t) ? t : 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -1149,7 +1178,7 @@ function lpaint() {
   if (it.video) { if (lvid.dataset.id !== String(it.id) || lvid.readyState < 2) return; s = lvid; w = lvid.videoWidth; h = lvid.videoHeight; }
   else { if (lprevId !== it.id || !lprev) return; s = lprev; w = s.width; h = s.height; }
   const k = Math.min(1, 1920 / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), o = lset();
-  G.draw(s, W, H, { look: o.look, amt: lorig ? 0 : o.amt, gr: lorig ? 0 : o.gr, gs: Math.max(1, grainCell(it.w, it.h) * W / it.w), seed: it.video ? 1 + Math.floor(lvid.currentTime * 30) : 7 });
+  G.draw(s, W, H, { look: o.look, hue: o.hue, amt: lorig ? 0 : o.amt, gr: lorig ? 0 : o.gr, gs: Math.max(1, grainCell(it.w, it.h) * W / it.w), seed: it.video ? 1 + Math.floor(lvid.currentTime * 30) : 7 });
 }
 async function lshow() {
   const it = lget(), my = ++lgen;
@@ -1198,7 +1227,7 @@ const lsample = () => LSAMP ??= (() => {
   return c;
 })();
 function ltiles() {
-  const it = lget(), ok = it && it.st === 'ok' && it.small, key = ok ? it.id : 0;
+  const it = lget(), ok = it && it.st === 'ok' && it.small, key = (ok ? it.id : 0) + '/' + lhue.value;
   if (key === ltile || lsec.hidden) return;
   const G = ugl();
   if (!G) return;
@@ -1206,11 +1235,11 @@ function ltiles() {
   const src = ok ? it.small : lsample(), sw = src.width, sh = src.height;
   for (const b of llooks.querySelectorAll('[data-look]')) {
     const c = b.querySelector('canvas'), r = c.width / c.height, cw = Math.min(sw, sh * r), ch = cw / r;
-    G.draw(src, sw, sh, { amt: 1, gr: 0, look: b.dataset.look });
+    G.draw(src, sw, sh, { amt: 1, gr: 0, look: b.dataset.look, hue: +lhue.value });
     c.getContext('2d').drawImage(G.cv, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
   }
 }
-const llookSync = () => { for (const b of llooks.querySelectorAll('[data-look]')) b.setAttribute('aria-checked', b.dataset.look === llook); };
+const llookSync = () => { for (const b of llooks.querySelectorAll('[data-look]')) b.setAttribute('aria-checked', b.dataset.look === llook); lhue.disabled = !!LOOKS[llook].mono; };
 
 function ldraw() {
   if (!lit.some(i => i.id === lcur)) lcur = lit[0]?.id ?? null;
@@ -1363,9 +1392,9 @@ async function lexport(list) {
   lbar.style.width = done && !lcancel ? '100%' : '0';
   lbusy = false; lcancel = false; lsync();
 }
-function lcube(k) {
-  const LUT = lutOf(k);
-  let s = `TITLE "${LOOKS[k].en}"\n# 33-point 3D LUT, sRGB / Rec.709 in and out. Colour only, no grain.\nLUT_3D_SIZE 33\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n`;
+function lcube(k, T) {
+  const LUT = lutOf(k, T);
+  let s = `TITLE "${LOOKS[k].en}${T ? ` tint ${T > 0 ? '+' : ''}${T}` : ''}"\n# 33-point 3D LUT, sRGB / Rec.709 in and out. Colour only, no grain.\nLUT_3D_SIZE 33\nDOMAIN_MIN 0.0 0.0 0.0\nDOMAIN_MAX 1.0 1.0 1.0\n`;
   for (let i = 0; i < LUT.length; i += 4) s += `${LUT[i].toFixed(6)} ${LUT[i + 1].toFixed(6)} ${LUT[i + 2].toFixed(6)}\n`;
   return new Blob([s], { type: 'text/plain' });
 }
@@ -1389,19 +1418,19 @@ function show(n) {
 $('#tab-red').addEventListener('click', () => show('red'));
 $('#tab-video').addEventListener('click', () => show('video'));
 $('#tab-lut').addEventListener('click', () => { show('lut'); lpaint(); });
-try { const s = JSON.parse(localStorage.getItem('red219.lut')); if (Array.isArray(s)) { lamt.value = s[0]; lgr.value = s[1]; if (LOOKS[s[2]]) llook = s[2]; } } catch (e) {}
-const lkeep = () => { try { localStorage.setItem('red219.lut', JSON.stringify([lamt.value, lgr.value, llook])); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('red219.lut')); if (Array.isArray(s)) { lamt.value = s[0]; lgr.value = s[1]; if (LOOKS[s[2]]) llook = s[2]; if (s[3]) lhue.value = s[3]; } } catch (e) {}
+const lkeep = () => { try { localStorage.setItem('red219.lut', JSON.stringify([lamt.value, lgr.value, llook, lhue.value])); } catch (e) {} };
 llookSync();
 llooks.addEventListener('click', e => {
   const b = e.target.closest('[data-look]');
   if (!b || b.dataset.look === llook) return;
   llook = b.dataset.look; llookSync(); lkeep(); lpaint(); lretint();
 });
-const lsl = () => { $('#lamtv').textContent = lamt.value + '%'; $('#lgrv').textContent = lgr.value; };
+const lsl = () => { const h = +lhue.value; $('#lamtv').textContent = lamt.value + '%'; $('#lgrv').textContent = lgr.value; $('#lhuev').textContent = h > 0 ? '偏黄 +' + h : h < 0 ? '偏红 \u2212' + -h : '0'; };
 lsl();
-for (const r of [lamt, lgr]) {
+for (const r of [lamt, lhue, lgr]) {
   r.addEventListener('input', () => { lsl(); lpaint(); });
-  r.addEventListener('change', () => { lkeep(); lretint(); });
+  r.addEventListener('change', () => { lkeep(); lretint(); ltiles(); });
 }
 const orig = v => { if (lorig === v) return; lorig = v; ltag.hidden = !v; lpaint(); };
 lcv.addEventListener('pointerdown', e => { if (e.button === 0) orig(true); });
@@ -1426,8 +1455,8 @@ lall.addEventListener('click', () => lexport(lit));
 lstop.addEventListener('click', () => { if (!lbusy) return; lcancel = true; ljob?.cancel(); lmsg.textContent = '正在取消…'; });
 $('#lclear').addEventListener('click', () => { if (lbusy || !lit.length) return; lit.forEach(lforget); lit = []; lmsg.textContent = '已清空'; lshow(); });
 $('#lcube').addEventListener('click', async () => {
-  const k = llook, n = LOOKS[k].zh + '.cube';
-  try { await save(n, lcube(k)); lmsg.textContent = `已下载 ${n}。在剪映、PR、达芬奇里作为 LUT 导入即可，只含调色，不含颗粒。`; }
+  const k = llook, T = LOOKS[k].mono ? 0 : +lhue.value, n = LOOKS[k].zh + (T > 0 ? '_偏黄' + T : T < 0 ? '_偏红' + -T : '') + '.cube';
+  try { await save(n, lcube(k, T)); lmsg.textContent = `已下载 ${n}。在剪映、PR、达芬奇里作为 LUT 导入即可，只含调色，不含颗粒。`; }
   catch (e) { lmsg.textContent = why(e); }
 });
 vpick.addEventListener('change', () => { const f = [...vpick.files].find(isVideo); if (f) loadVideo(f); vpick.value = ''; });
