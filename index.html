@@ -15,10 +15,10 @@
 @font-face{font-family:"SC Serif";font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/sc-serif.woff2) format("woff2")}
 /* VOICE   a quiet darkroom bench: exact, unhurried, no instructions on the wall
    IDEA    a gallery catalogue page: numbered works in the masthead, the current piece titled in a serif, a museum label beside it
-   COLOUR  warm paper / #0c0c0b ground, near-black ink, one warm grey, hairlines; #FF0000 only inside the red mount
+   COLOUR  warm paper / #0c0c0b ground, near-black ink, one warm grey, hairlines; #FF0000 or #000000 only inside the mount
    TYPE    Instrument Serif for English display, Noto Serif SC for Chinese titles, Inter + Noto Sans SC for everything else
    LAYOUT  masthead (mark, numbered tabs) / title row with Add / workspace / hairline footer. Phone: same order, stacked */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#0c0c0b);--ink:light-dark(#151515,#ecebe6);--mute:light-dark(#87847c,#8e8b84);--line:light-dark(#dcd9d1,#2a2926);--soft:light-dark(#ebe9e3,#161615);--red:#ff0000;
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#0c0c0b);--ink:light-dark(#151515,#ecebe6);--mute:light-dark(#87847c,#8e8b84);--line:light-dark(#dcd9d1,#2a2926);--soft:light-dark(#ebe9e3,#161615);--red:#ff0000;--mnt:var(--red);
 --sans:Inter,"SC Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;--serif:"Instrument Serif","SC Serif","Songti SC",serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -53,7 +53,9 @@ button:disabled{opacity:.3;cursor:default;border-color:var(--line)}
 .link{border:0;padding:0 4px;height:32px;color:var(--mute);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .link:hover{color:var(--ink)}
 em{font-style:normal}
-.stage{position:relative;aspect-ratio:21/9;background:var(--red);overflow:hidden;user-select:none}
+.stage{position:relative;aspect-ratio:21/9;background:var(--mnt);overflow:hidden;user-select:none}
+#red[data-c=black]{--mnt:#000}
+#red[data-c=black] :is(.stage,.sel){box-shadow:inset 0 0 0 1px light-dark(transparent,#2a2926)}
 #mount{position:absolute;inset:0}
 #mount img{position:absolute;display:block;max-width:none;animation:in .6s ease both}
 @keyframes in{from{opacity:0}}
@@ -62,6 +64,7 @@ em{font-style:normal}
 .hint.show{display:grid}
 .stage.empty{cursor:pointer}
 .drag .stage .hint{background:rgb(0 0 0 / .16)}
+.drag [data-c=black] .stage .hint{background:rgb(255 255 255 / .1)}
 .cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 40px;align-items:start;padding-top:26px}
 .name{font-size:16px;font-weight:500;margin:0 0 16px;overflow-wrap:anywhere}
 .kv{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0}
@@ -70,11 +73,17 @@ em{font-style:normal}
 .kv dt em,.sens b em{margin-left:7px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
 .kv dd{margin:0;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.grd{display:flex;margin-right:10px}
+.grd button{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;color:var(--mute)}
+.grd button+button{margin-left:-1px}
+.grd i{flex:none;width:11px;height:11px;background:var(--red)}
+.grd [data-c=black] i{background:#000;box-shadow:0 0 0 1px light-dark(transparent,#5a5852)}
+.grd button:hover,.grd [aria-checked=true]{position:relative;color:var(--ink);border-color:var(--ink)}
 .msg{grid-column:1/-1;min-height:32px;margin:16px 0 0;font-size:13px;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;letter-spacing:.04em;color:var(--mute)}
 .strip{display:flex;gap:14px;overflow-x:auto;padding:14px 14px 14px 2px;margin-left:-2px;scroll-snap-type:x proximity}
 .th{position:relative;flex:none;width:168px;scroll-snap-align:start}
-.sel{display:block;position:relative;width:100%;height:auto;aspect-ratio:21/9;padding:0;border:0;border-radius:0;background:var(--red);overflow:hidden}
+.sel{display:block;position:relative;width:100%;height:auto;aspect-ratio:21/9;padding:0;border:0;border-radius:0;background:var(--mnt);overflow:hidden}
 .sel img{position:absolute;display:block;max-width:none}
 .sel span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px}
 .th.load .sel{opacity:.45}
@@ -178,6 +187,7 @@ input[type=range]:disabled{opacity:.35;cursor:default}
 .cap{grid-template-columns:minmax(0,1fr)}
 .acts{justify-content:stretch;margin-top:22px}
 .acts button{flex:1 1 auto}
+.grd{flex:1 1 100%;margin-right:0}
 .kv{gap:12px 30px}
 .th,.addt{width:132px}
 }
@@ -202,11 +212,11 @@ input[type=range]:disabled{opacity:.35;cursor:default}
   <button id="add" type="button">添加图片</button>
 </div>
 <main>
-<section id="red" role="tabpanel" aria-labelledby="tab-red">
+<section id="red" role="tabpanel" aria-labelledby="tab-red" data-c="red">
   <div class="stage" id="stage"><div id="mount"></div><div class="hint" id="hint"></div></div>
   <section class="cap">
     <div id="meta"></div>
-    <div class="acts"><button id="all" type="button" hidden>全部导出 ZIP</button><button id="one" class="pri" type="button">导出 PNG</button></div>
+    <div class="acts"><div class="grd" id="grd" role="radiogroup" aria-label="底色"><button type="button" role="radio" data-c="red" aria-checked="true"><i></i>红底</button><button type="button" role="radio" data-c="black" aria-checked="false" tabindex="-1"><i></i>黑底</button></div><button id="all" type="button" hidden>全部导出 ZIP</button><button id="one" class="pri" type="button">导出 PNG</button></div>
     <p class="msg" id="msg" aria-live="polite"></p>
   </section>
   <div class="bar"><span id="count"></span><button id="clear" class="link" type="button">清空</button></div>
@@ -275,6 +285,13 @@ const $ = s => document.querySelector(s);
 const stage = $('#stage'), mount = $('#mount'), hintEl = $('#hint'), meta = $('#meta'), msg = $('#msg');
 const strip = $('#strip'), pick = $('#pick'), one = $('#one'), all = $('#all'), count = $('#count');
 const RED = [255, 0, 0], MAXSIDE = 32767, MAXPX = 268435456;
+/* The two grounds. Red is worked out per image so it reads #FF0000 inside the image's own colour profile;
+   black is 0,0,0 in every RGB profile. */
+const GROUNDS = {
+  red: { key: 'red', rgb: null, zh: '红底', en: 'Red Mount', hex: '#FF0000', edge: '红边', sfx: '' },
+  black: { key: 'black', rgb: [0, 0, 0], zh: '黑底', en: 'Black Mount', hex: '#000000', edge: '黑边', sfx: '_black' }
+};
+let G = GROUNDS.red;
 const te = new TextEncoder();
 let items = [], cur = null, shown = '', busy = false, uid = 0, last = null, drag = 0, dl;
 
@@ -287,12 +304,12 @@ const CT = new Uint32Array(256);
 for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CT[n] = c >>> 0; }
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 
-/* Geometry: the image keeps its own pixels; the red ground grows around it to 21:9. */
+/* Geometry: the image keeps its own pixels; the ground (red or black) grows around it to 21:9. */
 const fit = (w, h) => { let W = w, H = h; if (w * 9 < h * 21) W = Math.round(h * 21 / 9); else if (w * 9 > h * 21) H = Math.round(w * 9 / 21); return { W, H, x: (W - w) >> 1, y: (H - h) >> 1 }; };
 /* Preview only: edges that touch the ground overlap it by 1px so no sub-pixel red hairline shows. */
 const place = it => { const f = (o, s, T) => s === T ? ['-1px', 'calc(100% + 2px)'] : [o / T * 100 + '%', s / T * 100 + '%']; const [l, w] = f(it.x, it.w, it.W), [t, h] = f(it.y, it.h, it.H); return `left:${l};top:${t};width:${w};height:${h}`; };
 const edge = it => { const a = it.W - it.w, b = it.H - it.h; if (!a && !b) return '无，原图正好 21:9'; const [s, d, o] = a ? ['左右', a, it.x] : ['上下', b, it.y]; return d % 2 ? `${s} ${o} / ${d - o} px` : `${s}各 ${o} px`; };
-const outName = it => (it.name.replace(/\.[^.]+$/, '') || 'image') + '_21x9.png';
+const outName = (it, g = G) => (it.name.replace(/\.[^.]+$/, '') || 'image') + '_21x9' + g.sfx + '.png';
 
 /* Colour profile: read it from JPEG / PNG / WebP so it can travel into the export unchanged. */
 async function readMeta(buf) {
@@ -414,8 +431,8 @@ async function load(it) {
 let queue = Promise.resolve();
 const enqueue = it => { queue = queue.then(() => load(it)); };
 
-/* The export: one canvas at the final size, red fill, image drawn 1:1 at whole-pixel offsets. */
-async function render(it) {
+/* The export: one canvas at the final size, ground fill, image drawn 1:1 at whole-pixel offsets. */
+async function render(it, gr = G) {
   const src = await decode(it.file, it.csc), [w, h] = dims(src), g = (w === it.w && h === it.h) ? it : { w, h, ...fit(w, h) };
   if (g.W > MAXSIDE || g.H > MAXSIDE || g.W * g.H > MAXPX) { src.close?.(); throw new Error('图片太大，超出浏览器画布上限'); }
   const c = document.createElement('canvas');
@@ -423,7 +440,7 @@ async function render(it) {
   const x = c.getContext('2d', { alpha: false });
   if (!x) throw new Error('浏览器无法创建这么大的画布');
   x.imageSmoothingEnabled = false;
-  x.fillStyle = `rgb(${it.red.join(',')})`;
+  x.fillStyle = `rgb(${(gr.rgb || it.red).join(',')})`;
   x.fillRect(0, 0, g.W, g.H);
   x.drawImage(src, g.x, g.y);
   src.close?.();
@@ -505,7 +522,7 @@ function draw() {
   meta.innerHTML = !it
     ? '<p class="name">还没有图片</p>'
     : `<p class="name">${esc(it.sample ? '示例图片' : it.name)}</p><dl class="kv">${it.st === 'ok'
-      ? kv('原图|Source', `${it.w} × ${it.h}`) + kv('导出|Output', `${it.W} × ${it.H} PNG`) + kv('红边|Margin', edge(it)) + kv('色彩|Colour', it.color)
+      ? kv('原图|Source', `${it.w} × ${it.h}`) + kv('导出|Output', `${it.W} × ${it.H} PNG`) + kv(G.edge + '|Margin', edge(it)) + kv('色彩|Colour', it.color)
       : kv('状态|Status', it.st === 'load' ? '读取中' : '无法读取')}</dl>`;
   const f = document.activeElement?.dataset?.id;
   strip.innerHTML = items.map(i => `<div class="th ${i.st}${i.id === cur ? ' on' : ''}"><button class="sel" type="button" data-id="${i.id}" title="${esc(i.name)}" aria-label="${esc(i.name)}"${i.id === cur ? ' aria-current="true"' : ''}>${i.thumb ? `<img src="${i.thumb}" alt="" style="${place(i)}">` : ''}${i.st === 'err' ? '<span>无法读取</span>' : ''}</button><button class="x" type="button" data-x="${i.id}" aria-label="移除 ${esc(i.name)}">×</button></div>`).join('') + '<button class="addt" type="button" id="addt">＋ 添加</button>';
@@ -540,27 +557,29 @@ function remove(id) {
 async function exportOne() {
   const it = items.find(i => i.id === cur);
   if (!it || busy) return;
+  const g = G, n = outName(it, g);
   busy = true; sync(); say('正在生成 PNG…');
-  try { await save(outName(it), await render(it)); say(`已导出 ${outName(it)}`); }
+  try { await save(n, await render(it, g)); say(`已导出 ${n}`); }
   catch (e) { say(why(e)); }
   busy = false; sync();
 }
 async function exportAll() {
   const ok = items.filter(i => i.st === 'ok');
   if (ok.length < 2 || busy) return;
+  const g = G;
   busy = true; sync();
   try {
     const z = zipper(), used = new Set();
     for (let i = 0; i < ok.length; i++) {
       all.textContent = `正在生成 ${i + 1} / ${ok.length}`;
       say(`正在生成第 ${i + 1} 张，共 ${ok.length} 张`);
-      let n = outName(ok[i]), k = 2;
-      while (used.has(n)) n = outName(ok[i]).replace(/\.png$/, `(${k++}).png`);
+      let n = outName(ok[i], g), k = 2;
+      while (used.has(n)) n = outName(ok[i], g).replace(/\.png$/, `(${k++}).png`);
       used.add(n);
-      await z.add(n, await render(ok[i]));
+      await z.add(n, await render(ok[i], g));
     }
     all.textContent = '正在打包…';
-    await save(`21x9红底_${ok.length}张.zip`, z.end());
+    await save(`21x9${g.zh}_${ok.length}张.zip`, z.end());
     say(`已导出 ${ok.length} 张，打包为 ZIP`);
   } catch (e) { say(why(e)); }
   busy = false; sync();
@@ -785,7 +804,7 @@ function vsync() {
   sens.disabled = !(st === 'done' || st === 'grab');
   const n = chosen().length;
   $('#fzip').disabled = $('#fred').disabled = !n || vbusy || st === 'grab' || dl === null;
-  $('#fred').textContent = n ? `转为红底（${n} 张）` : '转为红底';
+  $('#fred').textContent = n ? `转为${G.zh}（${n} 张）` : `转为${G.zh}`;
   vhint();
 }
 function vhint() {
@@ -1400,16 +1419,36 @@ function lcube(k, T) {
 }
 
 const HEAD = {
-  red: ['Red Mount', '21:9 红底', '21:9 · #FF0000 · Lossless PNG', '添加图片'],
   video: ['Frame Grab', '视频截帧', 'One frame per shot · Full-size PNG', '选择视频'],
   lut: ['Seventies', '70 年代复古', 'Five looks · Grain · JPG / PNG / MP4', '添加图片或视频']
 };
+function head() {
+  const [en, zh, spec, act] = tab === 'red' ? [G.en, '21:9 ' + G.zh, `21:9 · ${G.hex} · Lossless PNG`, '添加图片'] : HEAD[tab];
+  $('#ttl-en').textContent = en; $('#ttl-zh').textContent = zh; $('#spec').textContent = spec; $('#add').textContent = act;
+}
+/* 底色: red or black, for the preview, the export and the names; remembered. */
+const grd = $('#grd');
+function ground(k, keep) {
+  G = GROUNDS[k] || GROUNDS.red;
+  rsec.dataset.c = G.key;
+  for (const b of grd.querySelectorAll('[data-c]')) { const on = b.dataset.c === G.key; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+  $('#tab-red').innerHTML = `<i>01</i>${G.zh}<span>${G.en}</span>`;
+  if (tab === 'red') head();
+  if (keep) try { localStorage.setItem('red219.ground', G.key); } catch (e) {}
+  draw(); vsync();
+}
+grd.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b && b.dataset.c !== G.key) ground(b.dataset.c, 1); });
+grd.addEventListener('keydown', e => {
+  if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+  e.preventDefault(); e.stopPropagation();
+  ground(G.key === 'red' ? 'black' : 'red', 1);
+  grd.querySelector('[aria-checked=true]').focus();
+});
 function show(n) {
   tab = n;
   rsec.hidden = n !== 'red'; vsec.hidden = n !== 'video'; lsec.hidden = n !== 'lut';
   $('#tab-red').setAttribute('aria-selected', n === 'red'); $('#tab-video').setAttribute('aria-selected', n === 'video'); $('#tab-lut').setAttribute('aria-selected', n === 'lut');
-  const [en, zh, spec, act] = HEAD[n];
-  $('#ttl-en').textContent = en; $('#ttl-zh').textContent = zh; $('#spec').textContent = spec; $('#add').textContent = act;
+  head();
   try { history.replaceState(null, '', n === 'video' ? '#video' : n === 'lut' ? '#70s' : location.pathname + location.search); } catch (e) {}
   if (n !== 'lut') lvid.pause(); else ltiles();
   if (V?.state === 'scan' && !held() && RVFC) vid.play().catch(() => {});
@@ -1561,6 +1600,8 @@ addEventListener('paste', e => {
   if (tab === 'lut') ladd(f); else { show('red'); add(f); }
 });
 
+let gk0 = null; try { gk0 = localStorage.getItem('red219.ground'); } catch (e) {}
+ground(gk0);
 draw();
 sample();
 vsync();
